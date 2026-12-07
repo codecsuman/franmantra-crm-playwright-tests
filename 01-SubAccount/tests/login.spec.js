@@ -1,8 +1,11 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
+import loginData from '../TestData/login.data.js';
 
-// Set FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in the terminal before running.
-const loginUrl = 'https://uat.franmantra.com/login';
+// Set FRANMANTRA_URL, FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in .env before running.
+const baseUrl = process.env.FRANMANTRA_URL || '';
+const loginUrl = `${baseUrl}/login`;
+const homeUrl = `${baseUrl}/`;
 const email = process.env.FRANMANTRA_EMAIL || '';
 const password = process.env.FRANMANTRA_PASSWORD || '';
 
@@ -37,7 +40,7 @@ test.describe('FranMantra login', () => {
   });
 
   test('rejects an incorrectly formatted email', async ({ page }) => {
-    await page.getByPlaceholder('eg. yourname@yourdomain.com').fill('invalid-email');
+    await page.getByPlaceholder('eg. yourname@yourdomain.com').fill(loginData.invalidEmail);
     await page.getByRole('button', { name: 'Proceed', exact: true }).click();
     await expect(page.getByText('Enter a valid email address', { exact: true })).toBeVisible();
     await expect(page).toHaveURL(loginUrl);
@@ -76,12 +79,12 @@ test.describe('FranMantra login', () => {
       await page.locator('input[name="password"]').fill(password);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
-      await expect(page).toHaveURL('https://uat.franmantra.com/', { timeout: 20_000 });
+      await expect(page).toHaveURL(homeUrl, { timeout: 20_000 });
       await expect(page.getByRole('button').filter({ hasText: email })).toBeVisible({ timeout: 20_000 });
 
       await page.reload();
       await expect(page.getByRole('button').filter({ hasText: email })).toBeVisible({ timeout: 20_000 });
-      await expect(page).toHaveURL('https://uat.franmantra.com/');
+      await expect(page).toHaveURL(homeUrl);
       await expect(page.getByRole('button', { name: 'Proceed', exact: true })).toBeHidden();
     });
   });

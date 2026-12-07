@@ -1,8 +1,11 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import accountsData from '../TestData/accounts.data.js';
 
-const accountsUrl = 'https://uat.franmantra.com/accounts';
+const baseUrl = process.env.FRANMANTRA_URL || '';
+const loginUrl = `${baseUrl}/login`;
+const accountsUrl = `${baseUrl}/accounts`;
 const email = process.env.FRANMANTRA_EMAIL || '';
 const password = process.env.FRANMANTRA_PASSWORD || '';
 
@@ -15,7 +18,7 @@ test.describe('FranMantra Accounts', () => {
     if (!email || !password) {
       throw new Error('Set FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in .env or the environment.');
     }
-    await page.goto('https://uat.franmantra.com/login');
+    await page.goto(loginUrl);
     await page.getByPlaceholder('eg. yourname@yourdomain.com').fill(email);
     await page.getByRole('button', { name: 'Proceed', exact: true }).click();
     await page.locator('input[name="password"]').fill(password);
@@ -51,7 +54,7 @@ test.describe('FranMantra Accounts', () => {
 
   test('shows no matches for an unknown account and restores the list when cleared', async ({ page }) => {
     const search = page.getByPlaceholder('Search records...');
-    await search.fill(`pw-no-match-${randomUUID()}`);
+    await search.fill(`${accountsData.noMatchPrefix}${randomUUID()}`);
     await expect(page.getByRole('main').getByText('No records found', { exact: true })).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: 'Open menu', exact: true })).toHaveCount(0);
     await search.clear();
@@ -62,7 +65,7 @@ test.describe('FranMantra Accounts', () => {
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Create Account', exact: true });
     await expect(dialog.getByRole('button', { name: 'Add Account', exact: true })).toBeDisabled();
-    await dialog.getByPlaceholder('eg. franmantra').fill('PW form validation');
+    await dialog.getByPlaceholder('eg. franmantra').fill(accountsData.formValidationName);
     await expect(dialog.getByPlaceholder('eg. info@franmantra.com')).toHaveValue('');
     await expect(dialog.getByRole('button', { name: 'Add Account', exact: true })).toBeEnabled();
     await dialog.getByPlaceholder('eg. franmantra').clear();
@@ -74,12 +77,12 @@ test.describe('FranMantra Accounts', () => {
   test('rejects an invalid email in the create form', async ({ page }) => {
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Create Account', exact: true });
-    await dialog.getByPlaceholder('eg. franmantra').fill('PW email validation');
-    await dialog.getByPlaceholder('eg. info@franmantra.com').fill('invalid-email');
+    await dialog.getByPlaceholder('eg. franmantra').fill(accountsData.emailValidationName);
+    await dialog.getByPlaceholder('eg. info@franmantra.com').fill(accountsData.invalidEmail);
     await dialog.getByPlaceholder('eg. franmantra').click();
     await expect(dialog.getByText('Invalid email format', { exact: true })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Add Account', exact: true })).toBeDisabled();
-    await dialog.getByPlaceholder('eg. info@franmantra.com').fill('playwright@example.com');
+    await dialog.getByPlaceholder('eg. info@franmantra.com').fill(accountsData.validEmail);
     await dialog.getByPlaceholder('eg. franmantra').click();
     await expect(dialog.getByText('Invalid email format', { exact: true })).toBeHidden();
     await expect(dialog.getByRole('button', { name: 'Add Account', exact: true })).toBeEnabled();
@@ -87,11 +90,11 @@ test.describe('FranMantra Accounts', () => {
   });
 
   test('discards a completed create form when cancelled', async ({ page }) => {
-    const businessName = `PW cancelled ${randomUUID()}`;
+    const businessName = `${accountsData.cancelledNamePrefix} ${randomUUID()}`;
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Create Account', exact: true });
     await dialog.getByPlaceholder('eg. franmantra').fill(businessName);
-    await dialog.getByPlaceholder('eg. info@franmantra.com').fill('playwright@example.com');
+    await dialog.getByPlaceholder('eg. info@franmantra.com').fill(accountsData.validEmail);
     await expect(dialog.getByRole('button', { name: 'Add Account', exact: true })).toBeEnabled();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(dialog).toBeHidden();
@@ -125,7 +128,7 @@ test.describe('FranMantra Accounts', () => {
     await expect(dialog.getByPlaceholder('eg. franmantra')).toBeDisabled();
     await expect(dialog.getByText('Business Name cannot be edited', { exact: true })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Update Account', exact: true })).toBeDisabled();
-    await emailInput.fill(`pw-${randomUUID()}@example.com`);
+    await emailInput.fill(`${accountsData.editedEmailPrefix}${randomUUID()}${accountsData.editedEmailDomain}`);
     await expect(dialog.getByRole('button', { name: 'Update Account', exact: true })).toBeEnabled();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(dialog).toBeHidden();

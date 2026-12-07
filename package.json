@@ -22,7 +22,10 @@
     "test:settings-staff": "playwright test 01-SubAccount/tests/settings-staff.spec.js --project=subaccount --workers=1",
     "test:settings-profile": "playwright test 01-SubAccount/tests/settings-profile.spec.js --project=subaccount --workers=1",
     "test:settings-calendar": "playwright test 01-SubAccount/tests/settings-calendar.spec.js --project=subaccount --workers=1",
-    "test:settings-domain": "playwright test 01-SubAccount/tests/settings-domain.spec.js --project=subaccount --workers=1"
+    "test:settings-domain": "playwright test 01-SubAccount/tests/settings-domain.spec.js --project=subaccount --workers=1",
+    "test:settings-ai-agents": "playwright test 01-SubAccount/tests/settings-ai-agents.spec.js --project=subaccount --workers=1",
+    "test:settings-mail-parser": "playwright test 01-SubAccount/tests/settings-mail-parser.spec.js --project=subaccount --workers=1",
+    "test:settings-connections": "playwright test 01-SubAccount/tests/settings-connections.spec.js --project=subaccount --workers=1"
   },
   "keywords": [],
   "type": "commonjs",
