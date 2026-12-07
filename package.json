@@ -1,0 +1,33 @@
+{
+  "name": "franmantra",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test:all": "playwright test",
+    "test:sub": "playwright test --project=subaccount",
+    "test:agency": "playwright test --project=agency",
+    "test:admin": "playwright test --project=superadmin",
+    "report": "playwright show-report",
+    "test:dashboard": "playwright test 01-SubAccount/tests/dashboard.spec.js --project=subaccount --workers=1",
+    "test:accounts": "playwright test 01-SubAccount/tests/accounts.spec.js --project=subaccount --workers=1",
+    "test:workflow": "playwright test 01-SubAccount/tests/workflow.spec.js --project=subaccount --workers=1",
+    "test:pipeline": "playwright test 01-SubAccount/tests/pipeline.spec.js --project=subaccount --workers=1",
+    "test:tasks": "playwright test 01-SubAccount/tests/tasks.spec.js --project=subaccount --workers=1",
+    "test:calendar": "playwright test 01-SubAccount/tests/calendar.spec.js --project=subaccount --workers=1",
+    "test:reports": "playwright test 01-SubAccount/tests/reports.spec.js --project=subaccount --workers=1",
+    "test:social": "playwright test 01-SubAccount/tests/social.spec.js --project=subaccount --workers=1",
+    "test:settings-business": "playwright test 01-SubAccount/tests/settings-business.spec.js --project=subaccount --workers=1",
+    "test:settings-roles": "playwright test 01-SubAccount/tests/settings-roles.spec.js --project=subaccount --workers=1",
+    "test:settings-staff": "playwright test 01-SubAccount/tests/settings-staff.spec.js --project=subaccount --workers=1",
+    "test:settings-profile": "playwright test 01-SubAccount/tests/settings-profile.spec.js --project=subaccount --workers=1",
+    "test:settings-calendar": "playwright test 01-SubAccount/tests/settings-calendar.spec.js --project=subaccount --workers=1",
+    "test:settings-domain": "playwright test 01-SubAccount/tests/settings-domain.spec.js --project=subaccount --workers=1"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11"
+  }
+}

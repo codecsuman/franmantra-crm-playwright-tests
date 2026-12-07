@@ -1,0 +1,158 @@
+// @ts-check
+import { test, expect } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+const loginUrl = 'https://uat.franmantra.com/login';
+const homeUrl = 'https://uat.franmantra.com/';
+const reportsUrl = `${homeUrl}reports`;
+const email = process.env.FRANMANTRA_EMAIL || '';
+const password = process.env.FRANMANTRA_PASSWORD || '';
+
+// Report traces and videos can contain credentials and workspace data.
+test.use({ trace: 'off', video: 'off', screenshot: 'off' });
+
+function reportsTable(page) {
+  return page.getByRole('table');
+}
+
+function reportRows(page) {
+  return reportsTable(page).locator('tbody tr');
+}
+
+function searchBox(page) {
+  return page.getByPlaceholder(/e\.g\., abcd|Search records/i);
+}
+
+function rowActionButton(page) {
+  return page.getByRole('button', { name: /open menu|actions|more/i });
+}
+
+async function openFirstRowMenu(page) {
+  await rowActionButton(page).first().click();
+  await expect(page.getByRole('menu')).toBeVisible();
+}
+
+test.describe('FranMantra Reports', () => {
+  test.setTimeout(90_000);
+
+  test.beforeEach(async ({ page }) => {
+    if (!email || !password) {
+      throw new Error('Set FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in .env or the environment.');
+    }
+    await page.goto(loginUrl);
+    await page.getByPlaceholder('eg. yourname@yourdomain.com').fill(email);
+    await page.getByRole('button', { name: 'Proceed', exact: true }).click();
+    await page.locator('input[name="password"]').fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL(homeUrl, { timeout: 20_000 });
+    await page.getByRole('navigation').getByRole('link', { name: 'Reports', exact: true }).click();
+    await expect(page).toHaveURL(reportsUrl);
+    await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(reportsTable(page)).toBeVisible({ timeout: 20_000 });
+  });
+
+  test('shows the report list, columns and toolbar', async ({ page }) => {
+    await expect(page.getByRole('tab', { name: 'All Reports', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: 'Trash', exact: true })).toBeVisible();
+    await expect(searchBox(page)).toBeEditable();
+    await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'View', exact: true })).toBeVisible();
+    for (const name of ['Title', 'Range', 'Frequency', 'Created by', 'Pages', 'Actions']) {
+      await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole('combobox', { name: 'Rows per page', exact: true })).toBeVisible();
+    await expect(page.getByRole('main')).toContainText(/Page 1 of \d+/);
+    await expect(page.getByRole('main')).toContainText(/rows? selected/i);
+  });
+
+  test('finds an existing report by title', async ({ page }) => {
+    const title = (await reportRows(page).first().locator('td').nth(1).innerText()).trim();
+    await searchBox(page).fill(title);
+    await expect(reportsTable(page).getByRole('cell', { name: title, exact: true }).first()).toBeVisible();
+    await expect.poll(async () => {
+      const titles = await reportRows(page).locator('td:nth-child(2)').allTextContents();
+      return titles.length > 0 && titles.every(value => value.toLowerCase().includes(title.toLowerCase()));
+    }).toBe(true);
+  });
+
+  test('shows no matches for an unknown report and restores the list when cleared', async ({ page }) => {
+    const search = searchBox(page);
+    await search.fill(`pw-no-match-${randomUUID()}`);
+    await expect(page.getByRole('main').getByText('No records found', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await search.clear();
+    await expect.poll(async () => (await reportRows(page).count())).toBeGreaterThan(0);
+  });
+
+  test('opens the Add menu with create and template options', async ({ page }) => {
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'From Scratch', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Using Template', exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toBeHidden();
+  });
+
+  test('opens the New Report form and discards the draft on cancel', async ({ page }) => {
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'From Scratch', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: 'New Report', exact: true })).toBeVisible();
+    await expect(dialog.getByText(/general information/i).first()).toBeVisible();
+    const nameInput = dialog.getByRole('textbox');
+    const createButton = dialog.getByRole('button', { name: 'Create Report', exact: true });
+    await expect(nameInput).toBeEditable();
+    await expect(createButton).toBeDisabled();
+    await nameInput.fill('PW report draft only');
+    await expect(createButton).toBeEnabled();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'From Scratch', exact: true }).click();
+    await expect(nameInput).toHaveValue('');
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog).toBeHidden();
+  });
+
+  test('opens the report row actions menu', async ({ page }) => {
+    await openFirstRowMenu(page);
+    for (const name of ['View', 'Edit', 'Delete']) {
+      await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toBeHidden();
+  });
+
+  test('opens the export dialog and closes it without downloading', async ({ page }) => {
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Select Fields to Export', exact: true });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(/select all fields/i)).toBeVisible();
+    await expect(dialog.getByRole('radio', { name: /current page/i })).toBeChecked();
+    await expect(dialog.getByRole('radio', { name: /all records/i })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Export CSV', exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Export Excel', exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog).toBeHidden();
+  });
+
+  test('moves to the next page and returns to the first page', async ({ page }) => {
+    const next = page.getByRole('button', { name: 'Go to next page', exact: true });
+    test.skip(await next.isDisabled(), 'Pagination requires more than one page of reports.');
+    await expect(page.getByRole('button', { name: 'Go to previous page', exact: true })).toBeDisabled();
+    await next.click();
+    await expect(page.getByRole('main')).toContainText(/Page 2 of \d+/);
+    await page.getByRole('button', { name: 'Go to first page', exact: true }).click();
+    await expect(page.getByRole('main')).toContainText(/Page 1 of \d+/);
+    await expect(page.getByRole('button', { name: 'Go to previous page', exact: true })).toBeDisabled();
+  });
+
+  test('keeps Reports accessible after refresh', async ({ page }) => {
+    await page.reload();
+    await expect(page).toHaveURL(reportsUrl);
+    await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(reportsTable(page)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toContainText(email);
+  });
+});
