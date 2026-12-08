@@ -1,118 +1,137 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+// ---------------------------------------------------------------------------
+// MANUAL TEST GUIDE — Dashboard (home / KPI overview)
+// File: dashboard.spec.js   |   Page: /
+// Run:  npm.cmd run test:dashboard -- --headed
+//
+// This file is fully commented as a teaching example: every line is explained
+// so you can copy the pattern when you add your own tests.
+//
+// What this test does (repeat by hand):
+//   1. Log in and check the signed-in user, organization and navigation links.
+//   2. Check the KPI region and the three insight sections.
+//   3. Switch the opportunity status chart between Donut and Bar.
+//   4. Cancel a date-range edit, then apply a new range.
+//   5. Open Manage cards and close without saving.
+//   6. Open Contacts and return to the Dashboard.
+//   7. Refresh and confirm you stay signed in.
+// Notes:
+//   - Needs FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in .env.
+// ---------------------------------------------------------------------------
+import { test, expect } from '@playwright/test'; // Playwright runner + assertions (test, expect)
 
-const homeUrl = 'https://uat.franmantra.com/';
-const email = process.env.FRANMANTRA_EMAIL || '';
-const password = process.env.FRANMANTRA_PASSWORD || '';
-const dashboardName = 'PAS Digital Technology dashboard';
-const dateRangeName = /^[A-Z][a-z]{2} \d{1,2}, \d{4} - [A-Z][a-z]{2} \d{1,2}, \d{4}$/;
+const homeUrl = 'https://uat.franmantra.com/'; // The FranMantra UAT home URL (dashboard)
+const email = process.env.FRANMANTRA_EMAIL || ''; // Login email from .env (empty if not set)
+const password = process.env.FRANMANTRA_PASSWORD || ''; // Login password from .env (empty if not set)
+const dashboardName = 'PAS Digital Technology dashboard'; // Exact dashboard heading for this workspace
+const dateRangeName = /^[A-Z][a-z]{2} \d{1,2}, \d{4} - [A-Z][a-z]{2} \d{1,2}, \d{4}$/; // Pattern for the date-range button text, e.g. "Nov 1, 2026 - Nov 30, 2026"
 
 // Authentication runs in each isolated browser context.
-test.use({ trace: 'off', video: 'off', screenshot: 'off' });
+test.use({ trace: 'off', video: 'off', screenshot: 'off' }); // Disable recording so credentials are never saved
 
-test.describe('PAS Digital Technology dashboard', () => {
-  test.setTimeout(90_000);
+test.describe('PAS Digital Technology dashboard', () => { // Group all dashboard checks
+  test.setTimeout(90_000); // Allow up to 90 seconds per test on slow UAT
 
-  test.beforeEach(async ({ page }) => {
-    if (!email || !password) {
-      throw new Error('Set FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in .env or the environment.');
+  test.beforeEach(async ({ page }) => { // Runs before every test: log in and open the dashboard
+    if (!email || !password) { // If credentials are missing...
+      throw new Error('Set FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in .env or the environment.'); // ...stop with a clear message
     }
-    await page.goto(`${homeUrl}login`);
-    await page.getByPlaceholder('eg. yourname@yourdomain.com').fill(email);
-    await page.getByRole('button', { name: 'Proceed', exact: true }).click();
-    await page.locator('input[name="password"]').fill(password);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(homeUrl, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: dashboardName, exact: true })).toBeVisible({ timeout: 30_000 });
+    await page.goto(`${homeUrl}login`); // 1) Open the login page
+    await page.getByPlaceholder('eg. yourname@yourdomain.com').fill(email); // 2) Type the email
+    await page.getByRole('button', { name: 'Proceed', exact: true }).click(); // 3) Advance to password step
+    await page.locator('input[name="password"]').fill(password); // 4) Type the password
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click(); // 5) Sign in
+    await expect(page).toHaveURL(homeUrl, { timeout: 20_000 }); // 6) Wait until we are on the home URL
+    await expect(page.getByRole('heading', { name: dashboardName, exact: true })).toBeVisible({ timeout: 30_000 }); // 7) Wait for the dashboard heading
   });
 
-  test('loads the correct user, organization and module navigation', async ({ page }) => {
-    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toContainText(email);
-    await expect(page.getByRole('button', {
-      name: 'Switch organization, current organization: PAS Digital Technology', exact: true,
-    })).toBeVisible();
+  test('loads the correct user, organization and module navigation', async ({ page }) => { // Test: user + org + nav
+    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toContainText(email); // Account menu shows your email
+    await expect(page.getByRole('button', { // The organization switcher...
+      name: 'Switch organization, current organization: PAS Digital Technology', exact: true, // ...names the current org
+    })).toBeVisible(); // ...and is visible
 
-    const navigation = page.getByRole('navigation');
-    for (const [name, href] of Object.entries({
-      Dashboard: '/', Accounts: '/accounts', Contacts: '/contacts', Workflow: '/workflow',
-      Pipeline: '/pipeline', Tasks: '/tasks', Calendar: '/calendar', Reports: '/reports',
+    const navigation = page.getByRole('navigation'); // The main navigation area
+    for (const [name, href] of Object.entries({ // Loop over each module and its expected path
+      Dashboard: '/', Accounts: '/accounts', Contacts: '/contacts', Workflow: '/workflow', // First row of modules
+      Pipeline: '/pipeline', Tasks: '/tasks', Calendar: '/calendar', Reports: '/reports', // Second row of modules
     })) {
-      const link = navigation.getByRole('link', { name, exact: true });
-      await expect(link).toBeVisible();
-      await expect(link).toHaveAttribute('href', href);
+      const link = navigation.getByRole('link', { name, exact: true }); // Find the link by its name
+      await expect(link).toBeVisible(); // The link is visible
+      await expect(link).toHaveAttribute('href', href); // Its href matches the expected path
     }
   });
 
-  test('displays KPI summaries and the three insight sections', async ({ page }) => {
-    const indicators = page.getByRole('region', { name: 'Key performance indicators', exact: true });
-    for (const label of ['Total leads', 'Winning deals', 'Open sales value', 'Win rate']) {
-      await expect(indicators.getByText(label, { exact: true })).toBeVisible();
+  test('displays KPI summaries and the three insight sections', async ({ page }) => { // Test: KPI + insights
+    const indicators = page.getByRole('region', { name: 'Key performance indicators', exact: true }); // The KPI region
+    for (const label of ['Total leads', 'Winning deals', 'Open sales value', 'Win rate']) { // Each KPI label
+      await expect(indicators.getByText(label, { exact: true })).toBeVisible(); // Must be visible in the KPI region
     }
-    for (const name of ['What is happening?', 'Where is the problem?', 'Why is it happening?']) {
-      await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
+    for (const name of ['What is happening?', 'Where is the problem?', 'Why is it happening?']) { // The three insight sections
+      await expect(page.getByRole('region', { name, exact: true })).toBeVisible(); // Each section is visible
     }
-    await expect(page.getByRole('heading', { name: 'New Opportunity Status', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Opportunity Source Report', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'New Opportunity Status', exact: true })).toBeVisible(); // Chart heading 1
+    await expect(page.getByRole('heading', { name: 'Opportunity Source Report', exact: true })).toBeVisible(); // Chart heading 2
   });
 
-  test('switches opportunity status between donut and bar charts', async ({ page }) => {
-    const section = page.getByRole('region', { name: 'What is happening?', exact: true });
-    await section.getByRole('tab', { name: 'Donut', exact: true }).click();
-    await expect(section.getByRole('tab', { name: 'Donut', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(section.getByRole('tabpanel', { name: 'Donut', exact: true })).toBeVisible();
-    await section.getByRole('tab', { name: 'Bar Chart', exact: true }).click();
-    await expect(section.getByRole('tab', { name: 'Bar Chart', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(section.getByRole('tabpanel', { name: 'Bar Chart', exact: true })).toBeVisible();
+  test('switches opportunity status between donut and bar charts', async ({ page }) => { // Test: chart tabs
+    const section = page.getByRole('region', { name: 'What is happening?', exact: true }); // The section holding the chart
+    await section.getByRole('tab', { name: 'Donut', exact: true }).click(); // Click the Donut tab
+    await expect(section.getByRole('tab', { name: 'Donut', exact: true })).toHaveAttribute('aria-selected', 'true'); // Donut is selected
+    await expect(section.getByRole('tabpanel', { name: 'Donut', exact: true })).toBeVisible(); // Donut panel is shown
+    await section.getByRole('tab', { name: 'Bar Chart', exact: true }).click(); // Click the Bar Chart tab
+    await expect(section.getByRole('tab', { name: 'Bar Chart', exact: true })).toHaveAttribute('aria-selected', 'true'); // Bar Chart is selected
+    await expect(section.getByRole('tabpanel', { name: 'Bar Chart', exact: true })).toBeVisible(); // Bar Chart panel is shown
   });
 
-  test('cancels a date range edit and preserves the displayed range', async ({ page }) => {
-    const rangeButton = page.getByRole('main').getByRole('button', { name: dateRangeName });
-    const originalRange = await rangeButton.innerText();
-    await rangeButton.click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: 'Yesterday', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(dialog).toBeHidden();
-    await expect(rangeButton).toHaveText(originalRange);
+  test('cancels a date range edit and preserves the displayed range', async ({ page }) => { // Test: cancel date range
+    const rangeButton = page.getByRole('main').getByRole('button', { name: dateRangeName }); // The date-range button inside main
+    const originalRange = await rangeButton.innerText(); // Remember the current range text
+    await rangeButton.click(); // Open the range dialog
+    const dialog = page.getByRole('dialog'); // The range dialog
+    await dialog.getByRole('button', { name: 'Yesterday', exact: true }).click(); // Choose Yesterday (do not apply yet)
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click(); // Click Cancel
+    await expect(dialog).toBeHidden(); // Dialog closes
+    await expect(rangeButton).toHaveText(originalRange); // Original range is unchanged
   });
 
-  test('applies a different reporting window', async ({ page }) => {
-    const rangeButton = page.getByRole('main').getByRole('button', { name: dateRangeName });
-    const originalRange = await rangeButton.innerText();
-    await rangeButton.click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: 'Yesterday', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Update', exact: true }).click();
-    await expect(dialog).toBeHidden();
-    await expect(rangeButton).not.toHaveText(originalRange);
-    await expect(page.getByRole('region', { name: 'Key performance indicators', exact: true })).toBeVisible();
+  test('applies a different reporting window', async ({ page }) => { // Test: apply date range
+    const rangeButton = page.getByRole('main').getByRole('button', { name: dateRangeName }); // The date-range button
+    const originalRange = await rangeButton.innerText(); // Remember the current range
+    await rangeButton.click(); // Open the range dialog
+    const dialog = page.getByRole('dialog'); // The range dialog
+    await dialog.getByRole('button', { name: 'Yesterday', exact: true }).click(); // Choose Yesterday
+    await dialog.getByRole('button', { name: 'Update', exact: true }).click(); // Click Update to apply
+    await expect(dialog).toBeHidden(); // Dialog closes
+    await expect(rangeButton).not.toHaveText(originalRange); // The range text changed
+    await expect(page.getByRole('region', { name: 'Key performance indicators', exact: true })).toBeVisible(); // KPIs still load
   });
 
-  test('opens card settings and closes them without saving', async ({ page }) => {
-    await page.getByRole('button', { name: 'Manage cards', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Manage dashboard cards', exact: true });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: 'Available cards', exact: true })).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: 'New Opportunity Status', exact: true })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(dialog).toBeHidden();
-    await expect(page.getByRole('heading', { name: dashboardName, exact: true })).toBeVisible();
+  test('opens card settings and closes them without saving', async ({ page }) => { // Test: Manage cards
+    await page.getByRole('button', { name: 'Manage cards', exact: true }).click(); // Click Manage cards
+    const dialog = page.getByRole('dialog', { name: 'Manage dashboard cards', exact: true }); // The card settings dialog
+    await expect(dialog).toBeVisible(); // Dialog is open
+    await expect(dialog.getByRole('heading', { name: 'Available cards', exact: true })).toBeVisible(); // Available cards heading
+    await expect(dialog.getByRole('heading', { name: 'New Opportunity Status', exact: true })).toBeVisible(); // A sample card heading
+    await expect(dialog.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled(); // Save disabled until changes
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click(); // Close without saving
+    await expect(dialog).toBeHidden(); // Dialog closes
+    await expect(page.getByRole('heading', { name: dashboardName, exact: true })).toBeVisible(); // Dashboard still shown
   });
 
-  test('opens Contacts and returns to the dashboard', async ({ page }) => {
-    const navigation = page.getByRole('navigation');
-    await navigation.getByRole('link', { name: 'Contacts', exact: true }).click();
-    await expect(page).toHaveURL(`${homeUrl}contacts`);
-    await navigation.getByRole('link', { name: 'Dashboard', exact: true }).click();
-    await expect(page).toHaveURL(homeUrl);
-    await expect(page.getByRole('heading', { name: dashboardName, exact: true })).toBeVisible({ timeout: 20_000 });
+  test('opens Contacts and returns to the dashboard', async ({ page }) => { // Test: nav away and back
+    const navigation = page.getByRole('navigation'); // The main navigation
+    await navigation.getByRole('link', { name: 'Contacts', exact: true }).click(); // Go to Contacts
+    await expect(page).toHaveURL(`${homeUrl}contacts`); // URL is /contacts
+    await navigation.getByRole('link', { name: 'Dashboard', exact: true }).click(); // Go back to Dashboard
+    await expect(page).toHaveURL(homeUrl); // URL is home again
+    await expect(page.getByRole('heading', { name: dashboardName, exact: true })).toBeVisible({ timeout: 20_000 }); // Dashboard heading is back
   });
 
-  test('keeps the signed-in dashboard available after refresh', async ({ page }) => {
-    await page.reload();
-    await expect(page.getByRole('heading', { name: dashboardName, exact: true })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toContainText(email);
-    await expect(page).toHaveURL(homeUrl);
+  test('keeps the signed-in dashboard available after refresh', async ({ page }) => { // Test: refresh persistence
+    await page.reload(); // Refresh the page
+    await expect(page.getByRole('heading', { name: dashboardName, exact: true })).toBeVisible({ timeout: 30_000 }); // Dashboard heading returns
+    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toContainText(email); // Still signed in as you
+    await expect(page).toHaveURL(homeUrl); // Still on the home URL
   });
 });

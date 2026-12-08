@@ -20,12 +20,20 @@ FRANMANTRA_PASSWORD=your-test-password
 
 Keep credentials in the local environment file or environment variables. Git excludes environment files, authentication state, browser recordings, and generated reports.
 
+For SuperAdmin login tests, set `FRANMANTRA_SUPERADMIN_EMAIL` and
+`FRANMANTRA_SUPERADMIN_PASSWORD` with the SuperAdmin UAT test account.
+For Agency login and SubAccount invitation tests, set `FRANMANTRA_AGENCY_EMAIL`
+and `FRANMANTRA_AGENCY_PASSWORD` with the Agency UAT test account.
+
 ## Run tests
 
 SubAccount tests are in `01-SubAccount/tests`. Agency and SuperAdmin projects use `02-Agency/tests` and `03-SuperAdmin/tests`.
 
 ```powershell
 npm.cmd run test:sub
+npm.cmd run test:sub-login
+npm.cmd run test:agency-login
+npm.cmd run test:admin-login
 npm.cmd run test:settings-domain -- --headed
 npm.cmd run report
 ```

@@ -1,207 +1,222 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
+// ---------------------------------------------------------------------------
+// MANUAL TEST GUIDE — Tasks
+// File: tasks.spec.js   |   Page: /tasks
+// Run:  npm.cmd run test:tasks -- --headed
+//
+// What this test does (repeat these steps by hand in UAT):
+//   1. Tasks / Trash tabs; columns Title, Description, Contacts, Assigned to,
+//      Due date, Priority, Recurring, Status; toolbar Search/Add/Export/View.
+//   2. Search by title; search junk -> "No records found".
+//   3. Add Tasks -> Create Task (contacts picker, due date, recurring). Draft is
+//      discarded on Cancel.
+//   4. Row View is read-only; Edit discards unsaved changes; Delete requires
+//      typing DELETE.
+//   5. Trash tab columns; refresh keeps Tasks open.
+// ---------------------------------------------------------------------------
+import { test, expect } from '@playwright/test'; // Playwright runner + assertions (test, expect)
+import { randomUUID } from 'node:crypto'; // randomUUID builds unique fake values
 
-const loginUrl = 'https://uat.franmantra.com/login';
-const homeUrl = 'https://uat.franmantra.com/';
-const tasksUrl = `${homeUrl}tasks`;
-const email = process.env.FRANMANTRA_EMAIL || '';
-const password = process.env.FRANMANTRA_PASSWORD || '';
+const loginUrl = 'https://uat.franmantra.com/login'; // Login page URL
+const homeUrl = 'https://uat.franmantra.com/'; // Home page URL
+const tasksUrl = `${homeUrl}tasks`; // Tasks page URL
+const email = process.env.FRANMANTRA_EMAIL || ''; // Login email from .env
+const password = process.env.FRANMANTRA_PASSWORD || ''; // Login password from .env
 
 // Task traces and videos can contain credentials and workspace data.
-test.use({ trace: 'off', video: 'off', screenshot: 'off' });
+test.use({ trace: 'off', video: 'off', screenshot: 'off' }); // Disable recording of sensitive data
 
-function tasksPanel(page) {
-  return page.getByRole('tabpanel', { name: 'Tasks', exact: true });
+function tasksPanel(page) { // Helper: the Tasks tab panel
+  return page.getByRole('tabpanel', { name: 'Tasks', exact: true }); // Panel named "Tasks"
 }
 
-function taskRows(page) {
+function taskRows(page) { // Helper: the task data rows
   return tasksPanel(page)
-    .getByRole('row')
-    .filter({ has: page.getByRole('button', { name: 'Open menu', exact: true }) });
+    .getByRole('row') // Rows inside the Tasks panel
+    .filter({ has: page.getByRole('button', { name: 'Open menu', exact: true }) }); // Keep rows that have a row menu
 }
 
-async function openFirstRowMenu(page) {
-  await tasksPanel(page).getByRole('button', { name: 'Open menu', exact: true }).first().click();
-  await expect(page.getByRole('menu')).toBeVisible();
+async function openFirstRowMenu(page) { // Helper: open the first task's row menu
+  await tasksPanel(page).getByRole('button', { name: 'Open menu', exact: true }).first().click(); // Click first Open menu
+  await expect(page.getByRole('menu')).toBeVisible(); // Wait for the menu
 }
 
-test.describe('FranMantra Tasks', () => {
-  test.setTimeout(90_000);
+test.describe('FranMantra Tasks', () => { // Group all Tasks checks
+  test.setTimeout(90_000); // Allow up to 90 seconds per test
 
-  test.beforeEach(async ({ page }) => {
-    if (!email || !password) {
-      throw new Error('Set FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in .env or the environment.');
+  test.beforeEach(async ({ page }) => { // Runs before every test: log in and open Tasks
+    if (!email || !password) { // If credentials are missing...
+      throw new Error('Set FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in .env or the environment.'); // ...stop with a clear message
     }
-    await page.goto(loginUrl);
-    await page.getByPlaceholder('eg. yourname@yourdomain.com').fill(email);
-    await page.getByRole('button', { name: 'Proceed', exact: true }).click();
-    await page.locator('input[name="password"]').fill(password);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(homeUrl, { timeout: 20_000 });
-    await page.getByRole('navigation').getByRole('link', { name: 'Tasks', exact: true }).click();
-    await expect(page).toHaveURL(tasksUrl);
-    await expect(page.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
-    await expect(tasksPanel(page).getByRole('button', { name: 'Add Tasks', exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(tasksPanel(page).getByRole('table')).toBeVisible({ timeout: 20_000 });
+    await page.goto(loginUrl); // 1) Open the login page
+    await page.getByPlaceholder('eg. yourname@yourdomain.com').fill(email); // 2) Type the email
+    await page.getByRole('button', { name: 'Proceed', exact: true }).click(); // 3) Advance to password step
+    await page.locator('input[name="password"]').fill(password); // 4) Type the password
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click(); // 5) Sign in
+    await expect(page).toHaveURL(homeUrl, { timeout: 20_000 }); // 6) Land on home
+    await page.getByRole('navigation').getByRole('link', { name: 'Tasks', exact: true }).click(); // 7) Open Tasks from the nav
+    await expect(page).toHaveURL(tasksUrl); // 8) Confirm the URL
+    await expect(page.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 }); // 9) Tasks tab selected
+    await expect(tasksPanel(page).getByRole('button', { name: 'Add Tasks', exact: true })).toBeVisible({ timeout: 20_000 }); // 10) Add Tasks visible
+    await expect(tasksPanel(page).getByRole('table')).toBeVisible({ timeout: 20_000 }); // 11) Table visible
   });
 
-  test('shows the task tabs, toolbar and list columns', async ({ page }) => {
-    const panel = tasksPanel(page);
-    await expect(page.getByRole('tablist', { name: 'Task source', exact: true })).toBeVisible();
-    for (const name of ['Tasks', 'Trash']) {
-      await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
+  test('shows the task tabs, toolbar and list columns', async ({ page }) => { // Test: list + toolbar
+    const panel = tasksPanel(page); // The Tasks panel
+    await expect(page.getByRole('tablist', { name: 'Task source', exact: true })).toBeVisible(); // The tab list is visible
+    for (const name of ['Tasks', 'Trash']) { // Expected tabs
+      await expect(page.getByRole('tab', { name, exact: true })).toBeVisible(); // Each tab visible
     }
-    await expect(page.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(panel.getByPlaceholder('Search records...')).toBeEditable();
-    await expect(panel.getByRole('button', { name: 'Add Tasks', exact: true })).toBeEnabled();
-    await expect(panel.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'View', exact: true })).toBeVisible();
-    for (const name of ['Title', 'Description', 'Contacts', 'Assigned to', 'Due date', 'Priority', 'Recurring', 'Status']) {
-      await expect(panel.getByRole('columnheader', { name, exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute('aria-selected', 'true'); // Tasks tab selected
+    await expect(panel.getByPlaceholder('Search records...')).toBeEditable(); // Search box editable
+    await expect(panel.getByRole('button', { name: 'Add Tasks', exact: true })).toBeEnabled(); // Add Tasks enabled
+    await expect(panel.getByRole('button', { name: 'Export', exact: true })).toBeVisible(); // Export visible
+    await expect(panel.getByRole('button', { name: 'View', exact: true })).toBeVisible(); // View visible
+    for (const name of ['Title', 'Description', 'Contacts', 'Assigned to', 'Due date', 'Priority', 'Recurring', 'Status']) { // Expected columns
+      await expect(panel.getByRole('columnheader', { name, exact: true })).toBeVisible(); // Each column header visible
     }
-    await expect(panel.getByRole('combobox', { name: 'Rows per page', exact: true })).toBeVisible();
-    await expect(panel).toContainText(/Page 1 of \d+/);
+    await expect(panel.getByRole('combobox', { name: 'Rows per page', exact: true })).toBeVisible(); // Rows-per-page visible
+    await expect(panel).toContainText(/Page 1 of \d+/); // Page indicator shows page 1
   });
 
-  test('finds an existing task by title', async ({ page }) => {
-    const panel = tasksPanel(page);
-    const title = (await taskRows(page).first().getByRole('cell').nth(1).innerText()).trim();
-    await panel.getByPlaceholder('Search records...').fill(title);
-    await expect(panel.getByRole('cell', { name: title, exact: true }).first()).toBeVisible();
-    await expect.poll(async () => {
-      const titles = await panel.locator('tbody tr td:nth-child(2)').allTextContents();
-      return titles.length > 0 && titles.every(value => value.toLowerCase().includes(title.toLowerCase()));
-    }).toBe(true);
+  test('finds an existing task by title', async ({ page }) => { // Test: search by title
+    const panel = tasksPanel(page); // The Tasks panel
+    const title = (await taskRows(page).first().getByRole('cell').nth(1).innerText()).trim(); // Read a title from the first row
+    await panel.getByPlaceholder('Search records...').fill(title); // Search for it
+    await expect(panel.getByRole('cell', { name: title, exact: true }).first()).toBeVisible(); // Matching row appears
+    await expect.poll(async () => { // Keep checking until...
+      const titles = await panel.locator('tbody tr td:nth-child(2)').allTextContents(); // ...read all titles
+      return titles.length > 0 && titles.every(value => value.toLowerCase().includes(title.toLowerCase())); // ...all contain the text
+    }).toBe(true); // Pass once true
   });
 
-  test('shows no matches for an unknown task and restores the list when cleared', async ({ page }) => {
-    const panel = tasksPanel(page);
-    const search = panel.getByPlaceholder('Search records...');
-    await search.fill(`pw-no-match-${randomUUID()}`);
-    await expect(panel.getByText('No records found', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expect(panel.getByRole('button', { name: 'Open menu', exact: true })).toHaveCount(0);
-    await search.clear();
-    await expect(panel.getByRole('button', { name: 'Open menu', exact: true }).first()).toBeVisible({ timeout: 10_000 });
+  test('shows no matches for an unknown task and restores the list when cleared', async ({ page }) => { // Test: no-match + clear
+    const panel = tasksPanel(page); // The Tasks panel
+    const search = panel.getByPlaceholder('Search records...'); // Search box
+    await search.fill(`pw-no-match-${randomUUID()}`); // Type a unique value that cannot exist
+    await expect(panel.getByText('No records found', { exact: true })).toBeVisible({ timeout: 10_000 }); // Empty state appears
+    await expect(panel.getByRole('button', { name: 'Open menu', exact: true })).toHaveCount(0); // No data rows remain
+    await search.clear(); // Clear the search
+    await expect(panel.getByRole('button', { name: 'Open menu', exact: true }).first()).toBeVisible({ timeout: 10_000 }); // Rows come back
   });
 
-  test('switches the task list between list and card layouts', async ({ page }) => {
-    const panel = tasksPanel(page);
-    await panel.getByRole('button', { name: 'View', exact: true }).click();
-    await expect(page.getByRole('menuitemradio', { name: 'List', exact: true })).toHaveAttribute('aria-checked', 'true');
-    await page.getByRole('menuitemradio', { name: 'Card', exact: true }).click();
-    await panel.getByRole('button', { name: 'View', exact: true }).click();
-    await expect(page.getByRole('menuitemradio', { name: 'Card', exact: true })).toHaveAttribute('aria-checked', 'true');
+  test('switches the task list between list and card layouts', async ({ page }) => { // Test: list/card view
+    const panel = tasksPanel(page); // The Tasks panel
+    await panel.getByRole('button', { name: 'View', exact: true }).click(); // Open the View menu
+    await expect(page.getByRole('menuitemradio', { name: 'List', exact: true })).toHaveAttribute('aria-checked', 'true'); // List is checked
+    await page.getByRole('menuitemradio', { name: 'Card', exact: true }).click(); // Switch to Card
+    await panel.getByRole('button', { name: 'View', exact: true }).click(); // Open View menu again
+    await expect(page.getByRole('menuitemradio', { name: 'Card', exact: true })).toHaveAttribute('aria-checked', 'true'); // Card is checked
     // Restore the list layout so later runs start from the default view.
-    await page.getByRole('menuitemradio', { name: 'List', exact: true }).click();
-    await panel.getByRole('button', { name: 'View', exact: true }).click();
-    await expect(page.getByRole('menuitemradio', { name: 'List', exact: true })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('menuitemradio', { name: 'List', exact: true }).click(); // Switch back to List
+    await panel.getByRole('button', { name: 'View', exact: true }).click(); // Open View menu again
+    await expect(page.getByRole('menuitemradio', { name: 'List', exact: true })).toHaveAttribute('aria-checked', 'true'); // List is checked
   });
 
-  test('opens the Create Task form and discards the draft on cancel', async ({ page }) => {
-    await tasksPanel(page).getByRole('button', { name: 'Add Tasks', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Create Task', exact: true });
-    await expect(dialog).toBeVisible();
-    const titleInput = dialog.getByPlaceholder('e.g., Follow up with client regarding contract');
-    const descriptionInput = dialog.getByPlaceholder('e.g., Call the client to confirm the contract terms and address any questions.');
-    const noteInput = dialog.getByPlaceholder('e.g., Client prefers morning calls.');
-    await expect(titleInput).toBeEditable();
-    await expect(descriptionInput).toBeEditable();
-    await expect(noteInput).toBeEditable();
-    await expect(dialog.getByRole('combobox').first()).toBeVisible();
-    await expect(dialog.getByRole('combobox', { name: 'Assigned to*', exact: true })).toBeVisible();
-    await expect(dialog.getByRole('combobox', { name: 'Priority', exact: true })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Pick a date', exact: true })).toBeVisible();
-    await expect(dialog.locator('input[type="checkbox"]')).toBeAttached();
-    await expect(dialog.getByRole('button', { name: 'Create Task', exact: true })).toBeEnabled();
-    await titleInput.fill('PW task draft only');
-    await descriptionInput.fill('Created by Playwright, discarded without saving.');
-    await noteInput.fill('Discarded on cancel.');
+  test('opens the Create Task form and discards the draft on cancel', async ({ page }) => { // Test: create draft discard
+    await tasksPanel(page).getByRole('button', { name: 'Add Tasks', exact: true }).click(); // Open the Create Task form
+    const dialog = page.getByRole('dialog', { name: 'Create Task', exact: true }); // The Create Task dialog
+    await expect(dialog).toBeVisible(); // Dialog is open
+    const titleInput = dialog.getByPlaceholder('e.g., Follow up with client regarding contract'); // Title field
+    const descriptionInput = dialog.getByPlaceholder('e.g., Call the client to confirm the contract terms and address any questions.'); // Description field
+    const noteInput = dialog.getByPlaceholder('e.g., Client prefers morning calls.'); // Note field
+    await expect(titleInput).toBeEditable(); // Title editable
+    await expect(descriptionInput).toBeEditable(); // Description editable
+    await expect(noteInput).toBeEditable(); // Note editable
+    await expect(dialog.getByRole('combobox').first()).toBeVisible(); // Contacts picker visible
+    await expect(dialog.getByRole('combobox', { name: 'Assigned to*', exact: true })).toBeVisible(); // Assigned to visible
+    await expect(dialog.getByRole('combobox', { name: 'Priority', exact: true })).toBeVisible(); // Priority visible
+    await expect(dialog.getByRole('button', { name: 'Pick a date', exact: true })).toBeVisible(); // Due date button visible
+    await expect(dialog.locator('input[type="checkbox"]')).toBeAttached(); // Recurring checkbox exists
+    await expect(dialog.getByRole('button', { name: 'Create Task', exact: true })).toBeEnabled(); // Create Task enabled
+    await titleInput.fill('PW task draft only'); // Type a draft title
+    await descriptionInput.fill('Created by Playwright, discarded without saving.'); // Type a draft description
+    await noteInput.fill('Discarded on cancel.'); // Type a draft note
 
     // Contacts picker offers the workspace contacts.
-    await dialog.getByRole('combobox').first().click();
-    await expect(page.getByRole('listbox', { name: 'Suggestions', exact: true })).toBeVisible();
-    await expect(page.getByRole('option').first()).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('listbox', { name: 'Suggestions', exact: true })).toBeHidden();
+    await dialog.getByRole('combobox').first().click(); // Open the contacts picker
+    await expect(page.getByRole('listbox', { name: 'Suggestions', exact: true })).toBeVisible(); // Suggestions list opens
+    await expect(page.getByRole('option').first()).toBeVisible(); // At least one option shows
+    await page.keyboard.press('Escape'); // Close the picker
+    await expect(page.getByRole('listbox', { name: 'Suggestions', exact: true })).toBeHidden(); // Suggestions hidden
 
     // Due date opens a calendar picker.
-    await dialog.getByRole('button', { name: 'Pick a date', exact: true }).click();
-    await expect(page.getByRole('gridcell').first()).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Pick a date', exact: true }).click(); // Open the date picker
+    await expect(page.getByRole('gridcell').first()).toBeVisible(); // Calendar grid appears
+    await page.keyboard.press('Escape'); // Close the picker
+    await expect(dialog).toBeVisible(); // Back on the task dialog
 
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click(); // Cancel without saving
+    await expect(dialog).toBeHidden(); // Dialog closes
 
-    await tasksPanel(page).getByRole('button', { name: 'Add Tasks', exact: true }).click();
-    await expect(titleInput).toHaveValue('');
-    await expect(descriptionInput).toHaveValue('');
-    await expect(noteInput).toHaveValue('');
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await tasksPanel(page).getByRole('button', { name: 'Add Tasks', exact: true }).click(); // Reopen the form
+    await expect(titleInput).toHaveValue(''); // Draft title was discarded
+    await expect(descriptionInput).toHaveValue(''); // Draft description was discarded
+    await expect(noteInput).toHaveValue(''); // Draft note was discarded
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click(); // Close the form
   });
 
-  test('opens a read-only task overview', async ({ page }) => {
-    const title = (await taskRows(page).first().getByRole('cell').nth(1).innerText()).trim();
-    await openFirstRowMenu(page);
-    await page.getByRole('menuitem', { name: 'View', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Task Overview', exact: true });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    for (const label of ['Assigned To', 'Contacts', 'Created By', 'Schedule']) {
-      await expect(dialog.getByText(label, { exact: true })).toBeVisible();
+  test('opens a read-only task overview', async ({ page }) => { // Test: View overview
+    const title = (await taskRows(page).first().getByRole('cell').nth(1).innerText()).trim(); // Read a task title
+    await openFirstRowMenu(page); // Open the first row menu
+    await page.getByRole('menuitem', { name: 'View', exact: true }).click(); // Click View
+    const dialog = page.getByRole('dialog', { name: 'Task Overview', exact: true }); // Task Overview dialog
+    await expect(dialog).toBeVisible(); // Dialog is open
+    await expect(dialog.getByRole('heading', { name: title, exact: true })).toBeVisible(); // Heading shows the title
+    for (const label of ['Assigned To', 'Contacts', 'Created By', 'Schedule']) { // Expected labels
+      await expect(dialog.getByText(label, { exact: true })).toBeVisible(); // Each label visible
     }
-    await expect(dialog.getByRole('button', { name: 'Edit Task', exact: true })).toBeVisible();
-    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
-    await expect(dialog).toBeHidden();
+    await expect(dialog.getByRole('button', { name: 'Edit Task', exact: true })).toBeVisible(); // Edit Task button
+    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click(); // Close the dialog
+    await expect(dialog).toBeHidden(); // Dialog closes
   });
 
-  test('opens Update Task with current values and discards unsaved edits', async ({ page }) => {
-    const title = (await taskRows(page).first().getByRole('cell').nth(1).innerText()).trim();
-    await openFirstRowMenu(page);
-    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Update Task', exact: true });
-    const titleInput = dialog.getByPlaceholder('e.g., Follow up with client regarding contract');
-    await expect(titleInput).toHaveValue(title);
-    await expect(dialog.getByRole('button', { name: 'Update Task', exact: true })).toBeVisible();
-    await titleInput.fill(`${title} pw edit`);
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(dialog).toBeHidden();
+  test('opens Update Task with current values and discards unsaved edits', async ({ page }) => { // Test: edit discard
+    const title = (await taskRows(page).first().getByRole('cell').nth(1).innerText()).trim(); // Read a task title
+    await openFirstRowMenu(page); // Open the row menu
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click(); // Click Edit
+    const dialog = page.getByRole('dialog', { name: 'Update Task', exact: true }); // Update Task dialog
+    const titleInput = dialog.getByPlaceholder('e.g., Follow up with client regarding contract'); // Title field
+    await expect(titleInput).toHaveValue(title); // Title is pre-filled
+    await expect(dialog.getByRole('button', { name: 'Update Task', exact: true })).toBeVisible(); // Update Task button
+    await titleInput.fill(`${title} pw edit`); // Change the title (do not save)
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click(); // Cancel without saving
+    await expect(dialog).toBeHidden(); // Dialog closes
 
-    await openFirstRowMenu(page);
-    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
-    await expect(titleInput).toHaveValue(title);
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await openFirstRowMenu(page); // Reopen the row menu
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click(); // Click Edit again
+    await expect(titleInput).toHaveValue(title); // Original title is back
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click(); // Close the dialog
   });
 
-  test('requires typing DELETE before moving a task to trash', async ({ page }) => {
-    await openFirstRowMenu(page);
-    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
-    const dialog = page.getByRole('alertdialog', { name: 'Move Task to Trash', exact: true });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('textbox')).toBeEditable();
-    await expect(dialog.getByRole('button', { name: 'Move to Trash', exact: true })).toBeDisabled();
-    await dialog.getByRole('textbox').fill('DELETE');
-    await expect(dialog.getByRole('button', { name: 'Move to Trash', exact: true })).toBeEnabled();
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(dialog).toBeHidden();
+  test('requires typing DELETE before moving a task to trash', async ({ page }) => { // Test: delete confirmation
+    await openFirstRowMenu(page); // Open the row menu
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click(); // Click Delete
+    const dialog = page.getByRole('alertdialog', { name: 'Move Task to Trash', exact: true }); // Confirmation dialog
+    await expect(dialog).toBeVisible(); // Dialog is open
+    await expect(dialog.getByRole('textbox')).toBeEditable(); // Type-to-confirm box editable
+    await expect(dialog.getByRole('button', { name: 'Move to Trash', exact: true })).toBeDisabled(); // Move to Trash disabled
+    await dialog.getByRole('textbox').fill('DELETE'); // Type DELETE
+    await expect(dialog.getByRole('button', { name: 'Move to Trash', exact: true })).toBeEnabled(); // Move to Trash enabled
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click(); // Cancel, do not delete
+    await expect(dialog).toBeHidden(); // Dialog closes
   });
 
-  test('shows the Trash tab with its own columns', async ({ page }) => {
-    await page.getByRole('tab', { name: 'Trash', exact: true }).click();
-    const panel = page.getByRole('tabpanel', { name: 'Trash', exact: true });
-    await expect(panel).toBeVisible();
-    for (const name of ['Title', 'Description', 'Deleted At', 'Actions']) {
-      await expect(panel.getByRole('columnheader', { name, exact: true })).toBeVisible();
+  test('shows the Trash tab with its own columns', async ({ page }) => { // Test: Trash tab
+    await page.getByRole('tab', { name: 'Trash', exact: true }).click(); // Open Trash tab
+    const panel = page.getByRole('tabpanel', { name: 'Trash', exact: true }); // The Trash panel
+    await expect(panel).toBeVisible(); // Panel visible
+    for (const name of ['Title', 'Description', 'Deleted At', 'Actions']) { // Expected Trash columns
+      await expect(panel.getByRole('columnheader', { name, exact: true })).toBeVisible(); // Each column visible
     }
-    await expect(panel.getByPlaceholder('Search records...')).toBeEditable();
+    await expect(panel.getByPlaceholder('Search records...')).toBeEditable(); // Trash search box editable
   });
 
-  test('keeps Tasks accessible after refresh', async ({ page }) => {
-    await page.reload();
-    await expect(page).toHaveURL(tasksUrl);
-    await expect(page.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 });
-    await expect(tasksPanel(page).getByRole('button', { name: 'Add Tasks', exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toContainText(email);
+  test('keeps Tasks accessible after refresh', async ({ page }) => { // Test: refresh persistence
+    await page.reload(); // Refresh the page
+    await expect(page).toHaveURL(tasksUrl); // Still on /tasks
+    await expect(page.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 20_000 }); // Tasks tab selected
+    await expect(tasksPanel(page).getByRole('button', { name: 'Add Tasks', exact: true })).toBeVisible({ timeout: 20_000 }); // Add Tasks visible
+    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toContainText(email); // Still signed in
   });
 });

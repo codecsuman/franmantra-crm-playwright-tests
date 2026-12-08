@@ -1,110 +1,125 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+// ---------------------------------------------------------------------------
+// MANUAL TEST GUIDE — Settings: Connections
+// File: settings-connections.spec.js   |   Page: /setting?tab=services
+// Run:  npm.cmd run test:settings-connections -- --headed
+//
+// What this test does (repeat these steps by hand in UAT):
+//   1. App Connections Business/Personal switch changes the description.
+//   2. New Connection lists Business and Personal providers.
+//   3. Twilio config shows SID/token fields; Save Connection is disabled until
+//      a connection name is entered.
+//   4. Custom Smtp config shows SMTP fields; Back returns to the chooser.
+//   5. A draft connection name is discarded when closed and reopened.
+//   6. Refresh keeps App Connections open.
+// ---------------------------------------------------------------------------
+import { test, expect } from '@playwright/test'; // Playwright runner + assertions (test, expect)
 
-const connectionsUrl = 'https://uat.franmantra.com/setting?tab=services';
-const email = process.env.FRANMANTRA_EMAIL || '';
-const password = process.env.FRANMANTRA_PASSWORD || '';
+const connectionsUrl = 'https://uat.franmantra.com/setting?tab=services'; // App Connections page URL
+const email = process.env.FRANMANTRA_EMAIL || ''; // Login email from .env
+const password = process.env.FRANMANTRA_PASSWORD || ''; // Login password from .env
 
-async function openProvider(page, provider) {
-  await page.getByRole('button', { name: 'New Connection', exact: true }).click();
-  await page.getByRole('dialog', { name: 'New Connection', exact: true }).getByText(provider, { exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Configure Authentication', exact: true });
-  await expect(dialog.getByRole('heading', { name: provider, exact: true })).toBeVisible({ timeout: 20_000 });
-  await expect(dialog.getByRole('textbox', { name: 'Connection Name *', exact: true })).toBeVisible();
-  return dialog;
+async function openProvider(page, provider) { // Helper: open a provider's auth form
+  await page.getByRole('button', { name: 'New Connection', exact: true }).click(); // Open New Connection
+  await page.getByRole('dialog', { name: 'New Connection', exact: true }).getByText(provider, { exact: true }).click(); // Pick the provider
+  const dialog = page.getByRole('dialog', { name: 'Configure Authentication', exact: true }); // The auth dialog
+  await expect(dialog.getByRole('heading', { name: provider, exact: true })).toBeVisible({ timeout: 20_000 }); // Provider heading visible
+  await expect(dialog.getByRole('textbox', { name: 'Connection Name *', exact: true })).toBeVisible(); // Connection Name field visible
+  return dialog; // Return the dialog for further checks
 }
 
-test.use({ trace: 'off', video: 'off', screenshot: 'off', actionTimeout: 20_000 });
+// Settings traces and videos can contain credentials and workspace data.
+test.use({ trace: 'off', video: 'off', screenshot: 'off', actionTimeout: 20_000 }); // Disable recording; 20s per action
 
-test.describe('SubAccount All Connections Settings', () => {
-  test.setTimeout(90_000);
+test.describe('SubAccount All Connections Settings', () => { // Group all Connections checks
+  test.setTimeout(90_000); // Allow up to 90 seconds per test
 
-  test.beforeEach(async ({ page }) => {
-    if (!email || !password) {
-      throw new Error('Set FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in .env or the environment.');
+  test.beforeEach(async ({ page }) => { // Runs before every test: log in and open App Connections
+    if (!email || !password) { // If credentials are missing...
+      throw new Error('Set FRANMANTRA_EMAIL and FRANMANTRA_PASSWORD in .env or the environment.'); // ...stop with a clear message
     }
-    await page.goto('https://uat.franmantra.com/login');
-    await page.locator('input[name="email"]').fill(email);
-    await page.getByRole('button', { name: 'Proceed', exact: true }).click();
-    await page.locator('input[name="password"]').fill(password);
-    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.locator('a[href="/setting?tab=services"]').click();
-    await expect(page).toHaveURL(connectionsUrl);
-    await expect(page.getByRole('heading', { name: 'App Connections', exact: true })).toBeVisible({ timeout: 20_000 });
+    await page.goto('https://uat.franmantra.com/login'); // 1) Open the login page
+    await page.locator('input[name="email"]').fill(email); // 2) Type the email
+    await page.getByRole('button', { name: 'Proceed', exact: true }).click(); // 3) Advance to password step
+    await page.locator('input[name="password"]').fill(password); // 4) Type the password
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click(); // 5) Sign in
+    await page.getByRole('button', { name: 'Settings', exact: true }).click(); // 6) Open Settings
+    await page.locator('a[href="/setting?tab=services"]').click(); // 7) Click the App Connections link
+    await expect(page).toHaveURL(connectionsUrl); // 8) Confirm the URL
+    await expect(page.getByRole('heading', { name: 'App Connections', exact: true })).toBeVisible({ timeout: 20_000 }); // 9) App Connections heading visible
   });
 
-  test('switches between business and personal connections', async ({ page }) => {
-    await expect(page.getByText('Manage your business app integrations and credentials', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Personal', exact: true }).click();
-    await expect(page.getByText('Manage your personal app integrations and credentials', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Business', exact: true }).click();
-    await expect(page.getByText('Manage your business app integrations and credentials', { exact: true })).toBeVisible();
-    await expect(page.getByRole('main')).toContainText('Need reauthorization');
-    await expect(page.getByRole('button', { name: 'New Connection', exact: true })).toBeEnabled();
+  test('switches between business and personal connections', async ({ page }) => { // Test: Business/Personal switch
+    await expect(page.getByText('Manage your business app integrations and credentials', { exact: true })).toBeVisible(); // Business description shown
+    await page.getByRole('button', { name: 'Personal', exact: true }).click(); // Switch to Personal
+    await expect(page.getByText('Manage your personal app integrations and credentials', { exact: true })).toBeVisible(); // Personal description shown
+    await page.getByRole('button', { name: 'Business', exact: true }).click(); // Switch back to Business
+    await expect(page.getByText('Manage your business app integrations and credentials', { exact: true })).toBeVisible(); // Business description shown
+    await expect(page.getByRole('main')).toContainText('Need reauthorization'); // Reauthorization text present
+    await expect(page.getByRole('button', { name: 'New Connection', exact: true })).toBeEnabled(); // New Connection enabled
   });
 
-  for (const { scope, providers } of [
-    { scope: 'Business', providers: ['Twilio', 'Custom Smtp', 'Facebook', 'Instagram', 'Mailgun', 'WhatsApp'] },
-    { scope: 'Personal', providers: ['Gmail (Two Way sync)', 'Google Calendar', 'Google Tasks', 'Outlook Calendar', 'Google Meet', 'Outlook Email'] },
+  for (const { scope, providers } of [ // For each scope and its providers...
+    { scope: 'Business', providers: ['Twilio', 'Custom Smtp', 'Facebook', 'Instagram', 'Mailgun', 'WhatsApp'] }, // Business providers
+    { scope: 'Personal', providers: ['Gmail (Two Way sync)', 'Google Calendar', 'Google Tasks', 'Outlook Calendar', 'Google Meet', 'Outlook Email'] }, // Personal providers
   ]) {
-    test(`loads available integrations for ${scope} connections`, async ({ page }) => {
-      await page.getByRole('button', { name: scope, exact: true }).click();
-      await page.getByRole('button', { name: 'New Connection', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: 'New Connection', exact: true });
-      await expect(dialog.getByRole('heading', { name: 'Choose an Integration', exact: true })).toBeVisible();
-      for (const provider of providers) {
-        await expect(dialog.getByText(provider, { exact: true })).toBeVisible({ timeout: 20_000 });
+    test(`loads available integrations for ${scope} connections`, async ({ page }) => { // Test: provider list per scope
+      await page.getByRole('button', { name: scope, exact: true }).click(); // Switch to this scope
+      await page.getByRole('button', { name: 'New Connection', exact: true }).click(); // Open New Connection
+      const dialog = page.getByRole('dialog', { name: 'New Connection', exact: true }); // The chooser dialog
+      await expect(dialog.getByRole('heading', { name: 'Choose an Integration', exact: true })).toBeVisible(); // Chooser heading visible
+      for (const provider of providers) { // For each provider
+        await expect(dialog.getByText(provider, { exact: true })).toBeVisible({ timeout: 20_000 }); // Provider visible
       }
-      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-      await expect(dialog).toBeHidden();
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click(); // Close the chooser
+      await expect(dialog).toBeHidden(); // Dialog hidden
     });
   }
 
-  test('shows Twilio credential fields and requires a connection name', async ({ page }) => {
-    const dialog = await openProvider(page, 'Twilio');
-    await expect(dialog.getByPlaceholder('Enter your Twilio account SID', { exact: true })).toBeEditable();
-    await expect(dialog.getByPlaceholder('Enter your Twilio auth token', { exact: true })).toBeEditable();
-    await expect(dialog.getByRole('switch')).toBeVisible();
-    await expect(dialog.getByText('Connection name is required', { exact: true })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Save Connection', exact: true })).toBeDisabled();
-    const name = dialog.getByRole('textbox', { name: 'Connection Name *', exact: true });
-    await name.fill('PW unsaved Twilio');
-    await expect(dialog.getByText('Connection name is required', { exact: true })).toBeHidden();
-    await name.clear();
-    await expect(dialog.getByRole('button', { name: 'Save Connection', exact: true })).toBeDisabled();
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  test('shows Twilio credential fields and requires a connection name', async ({ page }) => { // Test: Twilio config
+    const dialog = await openProvider(page, 'Twilio'); // Open Twilio config
+    await expect(dialog.getByPlaceholder('Enter your Twilio account SID', { exact: true })).toBeEditable(); // SID field editable
+    await expect(dialog.getByPlaceholder('Enter your Twilio auth token', { exact: true })).toBeEditable(); // Auth token field editable
+    await expect(dialog.getByRole('switch')).toBeVisible(); // A switch visible
+    await expect(dialog.getByText('Connection name is required', { exact: true })).toBeVisible(); // Required message visible
+    await expect(dialog.getByRole('button', { name: 'Save Connection', exact: true })).toBeDisabled(); // Save disabled while empty
+    const name = dialog.getByRole('textbox', { name: 'Connection Name *', exact: true }); // Connection Name field
+    await name.fill('PW unsaved Twilio'); // Type a (draft) name
+    await expect(dialog.getByText('Connection name is required', { exact: true })).toBeHidden(); // Required message hides
+    await name.clear(); // Clear the field again
+    await expect(dialog.getByRole('button', { name: 'Save Connection', exact: true })).toBeDisabled(); // Save disabled again
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click(); // Close without saving
   });
 
-  test('shows SMTP configuration fields and returns to the provider chooser', async ({ page }) => {
-    const dialog = await openProvider(page, 'Custom Smtp');
-    for (const placeholder of ['eg. google', 'smtp.example.com', 'your_username', 'your_email@example.com', 'your_password']) {
-      await expect(dialog.getByPlaceholder(placeholder, { exact: true })).toBeEditable();
+  test('shows SMTP configuration fields and returns to the provider chooser', async ({ page }) => { // Test: SMTP config + Back
+    const dialog = await openProvider(page, 'Custom Smtp'); // Open Custom Smtp config
+    for (const placeholder of ['eg. google', 'smtp.example.com', 'your_username', 'your_email@example.com', 'your_password']) { // SMTP fields by placeholder
+      await expect(dialog.getByPlaceholder(placeholder, { exact: true })).toBeEditable(); // Each field editable
     }
-    await expect(dialog.getByRole('spinbutton', { name: '587', exact: true })).toBeEditable();
-    await expect(dialog.getByRole('switch')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Save Connection', exact: true })).toBeDisabled();
-    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
-    const chooser = page.getByRole('dialog', { name: 'New Connection', exact: true });
-    await expect(chooser.getByRole('heading', { name: 'Choose an Integration', exact: true })).toBeVisible();
-    await chooser.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(dialog.getByRole('spinbutton', { name: '587', exact: true })).toBeEditable(); // Port field editable
+    await expect(dialog.getByRole('switch')).toBeVisible(); // A switch visible
+    await expect(dialog.getByRole('button', { name: 'Save Connection', exact: true })).toBeDisabled(); // Save disabled while empty
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click(); // Go back to the chooser
+    const chooser = page.getByRole('dialog', { name: 'New Connection', exact: true }); // The chooser dialog
+    await expect(chooser.getByRole('heading', { name: 'Choose an Integration', exact: true })).toBeVisible(); // Chooser heading visible
+    await chooser.getByRole('button', { name: 'Close', exact: true }).click(); // Close the chooser
   });
 
-  test('discards an unsaved connection name when closed', async ({ page }) => {
-    const dialog = await openProvider(page, 'Twilio');
-    await dialog.getByRole('textbox', { name: 'Connection Name *', exact: true }).fill('PW cancelled connection');
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(dialog).toBeHidden();
-    const reopened = await openProvider(page, 'Twilio');
-    await expect(reopened.getByRole('textbox', { name: 'Connection Name *', exact: true })).toHaveValue('');
-    await reopened.getByRole('button', { name: 'Close', exact: true }).click();
+  test('discards an unsaved connection name when closed', async ({ page }) => { // Test: discard draft name
+    const dialog = await openProvider(page, 'Twilio'); // Open Twilio config
+    await dialog.getByRole('textbox', { name: 'Connection Name *', exact: true }).fill('PW cancelled connection'); // Type a draft name
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click(); // Close without saving
+    await expect(dialog).toBeHidden(); // Dialog hidden
+    const reopened = await openProvider(page, 'Twilio'); // Reopen Twilio config
+    await expect(reopened.getByRole('textbox', { name: 'Connection Name *', exact: true })).toHaveValue(''); // Draft name discarded
+    await reopened.getByRole('button', { name: 'Close', exact: true }).click(); // Close the dialog
   });
 
-  test('keeps All Connections accessible after refresh', async ({ page }) => {
-    await page.reload();
-    await expect(page).toHaveURL(connectionsUrl);
-    await expect(page.getByRole('heading', { name: 'App Connections', exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('button', { name: 'New Connection', exact: true })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toContainText(email);
+  test('keeps All Connections accessible after refresh', async ({ page }) => { // Test: refresh persistence
+    await page.reload(); // Refresh the page
+    await expect(page).toHaveURL(connectionsUrl); // Still on the connections URL
+    await expect(page.getByRole('heading', { name: 'App Connections', exact: true })).toBeVisible({ timeout: 20_000 }); // Heading visible
+    await expect(page.getByRole('button', { name: 'New Connection', exact: true })).toBeEnabled(); // New Connection enabled
+    await expect(page.getByRole('button', { name: 'Account menu', exact: true })).toContainText(email); // Still signed in
   });
 });
