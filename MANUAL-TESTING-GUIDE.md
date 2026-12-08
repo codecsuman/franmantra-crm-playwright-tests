@@ -745,6 +745,50 @@ check by hand. The automated test does exactly these steps.
       Back to workflows asks "Leave without saving?" - leave without saving.
   11. Refresh keeps Workflow open and the session signed in.
 
+### SuperAdmin — Stripe Webhooks — `03-SuperAdmin/tests/stripe-webhooks.spec.js`
+
+- **Page:** `/setting?tab=stripeWebhooks`
+- **Command:** `npm.cmd run test:admin-stripe-webhooks -- --headed`
+- **Manual checks:**
+  1. Sign in as SuperAdmin and open Settings > Stripe Webhooks. Check the
+     heading, the description, the Preview setup button, and the Settings
+     sidebar modules (Plans, Permission, Update, Templates, Logs, Operations,
+     Market Place).
+  2. Confirm Platform, Connect, and Update webhook only appear after you open
+     Preview setup.
+  3. Move to Plans and back to Stripe Webhooks from the sidebar.
+  4. Open Preview setup and check the test/live mode, the Platform and Connect
+     endpoint URLs and IDs, the Signing secret shown as "Stored securely", the
+     last verified delivery, and Update webhook. Do not click Update webhook.
+  5. Refresh and confirm the Stripe Webhooks tab stays open, Preview setup is
+     available again, and the setup details are collapsed.
+
+### SuperAdmin — Plans — `03-SuperAdmin/tests/plans.spec.js`
+
+- **Page:** `/setting?tab=plans`
+- **Command:** `npm.cmd run test:admin-plans -- --headed`
+- **Manual checks:**
+  1. Sign in as SuperAdmin and open Settings > Plans. Check the Plan Name,
+     Amount, Created, Updated, and Actions columns, the Search, Add, Export,
+     View, and Rows per page controls, the total, and pagination.
+  2. Search an existing plan by name; search an unmatched value to see
+     "No records found", then clear the search.
+  3. Open View and check the List/Card layout options and the column list.
+     Switch to Card and back to List.
+  4. Add opens Create Platform Plan. Check the plan name and amount defaults,
+     the interval, Have Trial?, Capacity & modules, capacity mode, included
+     accounts, media storage, and the module list. Change the amount and watch
+     the Plan preview update, then submit with an empty name to see "Plan name
+     is required". Close and reopen to confirm the draft resets.
+  5. Open a plan's row View details and check Plan Details and Features &
+     Limits. Close it.
+  6. Edit Plan shows the current name and amount, Apply to existing
+     subscribers, and Update Plan. Change the name, close, and reopen to
+     confirm the original values return. Do not click Update Plan.
+  7. Delete Plan requires typing DELETE before Delete is enabled. Cancel
+     instead and confirm the plan is still listed.
+  8. Refresh keeps Plans open and the session signed in.
+
 ### Agency — Login — `02-Agency/tests/login.spec.js`
 
 - **Page:** `/login`

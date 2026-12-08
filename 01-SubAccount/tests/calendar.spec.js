@@ -92,7 +92,7 @@ test.describe('FranMantra Calendar', () => { // Group all Calendar checks
   });
 
   test('returns to the current period with the contextual button', async ({ page }) => { // Test: Today/This Week/This Month
-    const day = page.getByRole('tab', { name: 'Day view', exact: true }); // Day view tab
+    const day = page.getByRole('tab', { name: 'Day view', exact: true  }); // Day view tab
     const week = page.getByRole('tab', { name: 'Week view', exact: true }); // Week view tab
     const month = page.getByRole('tab', { name: 'Month view', exact: true }); // Month view tab
 

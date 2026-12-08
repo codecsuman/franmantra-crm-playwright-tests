@@ -13,6 +13,8 @@
     "test:admin-reporting": "playwright test 03-SuperAdmin/tests/reporting.spec.js --project=superadmin --workers=1",
     "test:admin-pipeline": "playwright test 03-SuperAdmin/tests/pipeline.spec.js --project=superadmin --workers=1",
     "test:admin-workflow": "playwright test 03-SuperAdmin/tests/workflow.spec.js --project=superadmin --workers=1",
+    "test:admin-stripe-webhooks": "playwright test 03-SuperAdmin/tests/stripe-webhooks.spec.js --project=superadmin --workers=1",
+    "test:admin-plans": "playwright test 03-SuperAdmin/tests/plans.spec.js --project=superadmin --workers=1",
     "test:sub-login": "playwright test 01-SubAccount/tests/login.spec.js --project=subaccount --workers=1",
     "test:sub-change-password": "playwright test 01-SubAccount/tests/change-password.spec.js --project=subaccount --workers=1",
     "test:sub-signup": "playwright test 02-Agency/tests/subaccount-invitation.spec.js --project=agency --workers=1",
