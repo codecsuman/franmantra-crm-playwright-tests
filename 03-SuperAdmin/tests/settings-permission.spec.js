@@ -95,7 +95,7 @@ test.describe('SuperAdmin Permission', () => {
     await expect(page.getByRole('tab', { name: 'Default Roles', exact: true, selected: true })).toBeVisible();
     await expect(settingsSidebar(page).getByText('Permission', { exact: true })).toBeVisible();
 
-    for (const name of ['Name', 'Access Type', 'Permissions', 'Updated', 'Actions']) {
+    for (const name of ['Name', 'Scope', 'Access Type', 'Permissions', 'Updated', 'Actions']) {
       await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible();
     }
     await expect(page.getByRole('textbox', { name: 'Search records...', exact: true })).toBeEditable();
@@ -110,7 +110,7 @@ test.describe('SuperAdmin Permission', () => {
     await expect.poll(async () => dataRows(page).count()).toBeGreaterThan(0);
 
     await expect.poll(async () => {
-      const types = await dataRows(page).locator('td:nth-child(2)').allInnerTexts();
+      const types = await dataRows(page).locator('td:nth-child(3)').allInnerTexts(); // Access Type is column 3 (column 2 is Scope)
       return types.length > 0 && types.every(value => /Sub Account|Agency/.test(value));
     }).toBe(true);
   });
@@ -124,7 +124,7 @@ test.describe('SuperAdmin Permission', () => {
     await expect(viewButton(page)).toBeVisible();
 
     await openDefaultRolesTab(page);
-    for (const name of ['Name', 'Access Type', 'Permissions', 'Updated', 'Actions']) {
+    for (const name of ['Name', 'Scope', 'Access Type', 'Permissions', 'Updated', 'Actions']) {
       await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible();
     }
   });
@@ -158,7 +158,7 @@ test.describe('SuperAdmin Permission', () => {
     await expect(dialog.getByRole('heading', { name: 'Add Default Role', exact: true })).toBeVisible();
 
     const nameInput = dialog.getByPlaceholder('eg. Agency Manager');
-    const accessType = dialog.getByRole('combobox');
+    const accessType = dialog.getByRole('combobox', { name: 'Access Type *', exact: true });
     await expect(nameInput).toBeEditable();
     await expect(nameInput).toHaveValue('');
     await expect(accessType).toContainText('Agency');
@@ -193,7 +193,7 @@ test.describe('SuperAdmin Permission', () => {
   test('opens Edit Default Role with the current values and discards changes', async ({ page }) => {
     const firstRow = dataRows(page).first();
     const roleName = (await firstRow.getByRole('cell').nth(0).innerText()).trim();
-    const accessTypeValue = (await firstRow.getByRole('cell').nth(1).innerText()).trim();
+    const accessTypeValue = (await firstRow.getByRole('cell').nth(2).innerText()).trim(); // Access Type is column 3
 
     await page.getByRole('button', { name: 'Edit default role', exact: true }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Edit Default Role', exact: true });
@@ -202,7 +202,7 @@ test.describe('SuperAdmin Permission', () => {
 
     const nameInput = dialog.getByPlaceholder('eg. Agency Manager');
     await expect(nameInput).toHaveValue(roleName);
-    await expect(dialog.getByRole('combobox')).toContainText(accessTypeValue);
+    await expect(dialog.getByRole('combobox', { name: 'Access Type *', exact: true })).toContainText(accessTypeValue);
     await expect(dialog.getByRole('switch')).not.toBeChecked();
     await expect(dialog.getByText('Apply to existing users', { exact: true })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Permission Management', exact: true })).toBeVisible();
@@ -238,7 +238,7 @@ test.describe('SuperAdmin Permission', () => {
     const labelInput = dialog.getByPlaceholder('Permission label');
     await expect(labelInput).toHaveValue(labelValue);
     await expect(dialog.getByPlaceholder('Module')).toHaveValue(moduleValue);
-    await expect(dialog.getByText('Select dependencies', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Dependencies', { exact: true })).toBeVisible();
     await expect(dialog.getByRole('switch')).not.toBeChecked();
     await expect(dialog.getByText('Apply to existing roles/users', { exact: true })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Update Permission', exact: true })).toBeEnabled();

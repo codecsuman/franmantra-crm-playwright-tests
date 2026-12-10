@@ -49,7 +49,7 @@ test.describe('SuperAdmin Stripe Webhooks', () => {
   });
 
   test('shows the Stripe Webhooks settings page and sidebar modules', async ({ page }) => {
-    await expect(page.getByText('Set up Stripe event delivery for this deployment.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Use Preview setup to check the Platform and Connect webhook endpoints.', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Preview setup', exact: true })).toBeEnabled();
 
     const sidebar = settingsSidebar(page);
@@ -80,7 +80,8 @@ test.describe('SuperAdmin Stripe Webhooks', () => {
     for (const name of ['Platform', 'Connect']) {
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible({ timeout: 20_000 });
     }
-    await expect(page.getByText(/(?:Test|Live) mode · acct_[A-Za-z0-9]+/)).toBeVisible();
+    await expect(page.getByText(/^(?:Test|Live) mode$/)).toBeVisible();
+    await expect(page.getByText(/^acct_[A-Za-z0-9]+$/)).toBeVisible();
     await expect(page.getByText(/\/communication\/stripe-status/).first()).toBeVisible();
     await expect(page.getByText(/\/communication\/stripe-connect-status/).first()).toBeVisible();
     await expect(page.getByText(/^we_[A-Za-z0-9]+ · /).first()).toBeVisible();

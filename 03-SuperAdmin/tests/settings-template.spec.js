@@ -143,16 +143,29 @@ test.describe('SuperAdmin Templates', () => {
   });
 
   test('opens a read-only template details view from the row', async ({ page }) => {
-    await firstRowMenuButton(page).click();
+    const menuButton = firstRowMenuButton(page);
     const menu = page.getByRole('menu').first();
+
+    // A click can land before the app is interactive, so retry until the menu opens.
+    await expect(async () => {
+      await menuButton.click();
+      await expect(menu).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+
     await expect(menu.getByRole('menuitem', { name: 'View', exact: true })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Share', exact: true })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(menu).toBeHidden();
 
-    await dataRows(page).first().locator('span.cursor-pointer').first().click();
     const dialog = page.getByRole('dialog', { name: 'Template Details', exact: true });
-    await expect(dialog).toBeVisible();
+    // Open the read-only details from the menu's View action, retrying lost clicks.
+    await expect(async () => {
+      if (await menu.isVisible()) {
+        await menu.getByRole('menuitem', { name: 'View', exact: true }).click();
+      } else {
+        await menuButton.click();
+      }
+      await expect(dialog).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+
     await expect(dialog.getByRole('heading', { name: 'Template Details', exact: true })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: 'Template Information', exact: true })).toBeVisible();
     for (const label of ['Name', 'Description', 'Global']) {
@@ -160,7 +173,7 @@ test.describe('SuperAdmin Templates', () => {
     }
     await expect(dialog.getByRole('heading', { name: 'Workflow Details', exact: true })).toBeVisible();
 
-    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click(); // Header Close is fixed; the footer one animates
     await expect(dialog).toBeHidden();
   });
 

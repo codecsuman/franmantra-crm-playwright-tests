@@ -222,8 +222,9 @@ check by hand. The automated test does exactly these steps.
   11. Workflow Settings tab shows Pause Workflow, Add Dates, Save.
   12. Trash tab has its own columns (Name, Description, Deleted At, Actions).
   13. Row menu → Edit Stages: opens the workflow editor at
-      `/workflow/editor/...`. Click Back to workflows → confirm "Leave without
-      saving?" → Leave Without Saving.
+      `/workflow/editor/...`. Wait for Save changes, click Auto Layout to make
+      an unsaved builder change, then click Back to workflows → confirm "Leave
+      without saving?" → Leave Without Saving.
   14. Refresh — Workflow stays.
 
 ### Pipeline — `pipeline.spec.js`
@@ -786,15 +787,18 @@ check by hand. The automated test does exactly these steps.
 - **Command:** `npm.cmd run test:admin-stripe-webhooks -- --headed`
 - **Manual checks:**
   1. Sign in as SuperAdmin and open Settings > Stripe Webhooks. Check the
-     heading, the description, the Preview setup button, and the Settings
+     heading, the description ("Use Preview setup to check the Platform and
+     Connect webhook endpoints."), the Preview setup button, and the Settings
      sidebar modules (Plans, Permission, Update, Templates, Logs, Operations,
      Market Place).
   2. Confirm Platform, Connect, and Update webhook only appear after you open
      Preview setup.
   3. Move to Plans and back to Stripe Webhooks from the sidebar.
-  4. Open Preview setup and check the test/live mode, the Platform and Connect
-     endpoint URLs and IDs, the Signing secret shown as "Stored securely", the
-     last verified delivery, and Update webhook. Do not click Update webhook.
+  4. Open Preview setup and check the Test/Live mode badge and the separate
+     acct_... account ID, the Platform and Connect endpoint URLs, the we_...
+     endpoint IDs with their Enabled/Configured state, the Signing secret shown
+     as "Stored securely", the last verified delivery, and Update webhook. Do
+     not click Update webhook.
   5. Refresh and confirm the Stripe Webhooks tab stays open, Preview setup is
      available again, and the setup details are collapsed.
 
@@ -830,17 +834,17 @@ check by hand. The automated test does exactly these steps.
 - **Command:** `npm.cmd run test:admin-permission -- --headed`
 - **Manual checks:**
   1. Sign in as SuperAdmin and open Settings > Permission. Default Roles
-     shows the Name, Access Type, Permissions, Updated, and Actions columns,
-     the Search, Add, and View controls, the total, and pagination.
+     shows the Name, Scope, Access Type, Permissions, Updated, and Actions
+     columns, the Search, Add, and View controls, the total, and pagination.
   2. Switch to the Permissions tab and check the Key, Label, Module, View,
      Dependencies, Updated, and Actions columns and the Import additional
      permissions control. Switch back to Default Roles.
   3. Open View and check List/Card and the column toggles. Switch to Card and
      back to List.
-  4. Add opens Add Default Role. Check the role name, Access Type (Agency),
-     and the permission modules. Enter a draft name and check a permission,
-     close, and reopen to confirm the draft resets. Do not click Create
-     Default Role.
+  4. Add opens Add Default Role. Check the role name, Scope (CRM), Access Type
+     (Agency), and the permission modules. Enter a draft name and check a
+     permission, close, and reopen to confirm the draft resets. Do not click
+     Create Default Role.
   5. Edit default role shows the current name, access type, Apply to existing
      users, and checked permissions. Change the name, close, and reopen to
      confirm the original values return. Do not click Update Default Role.
@@ -926,8 +930,11 @@ check by hand. The automated test does exactly these steps.
 - **Command:** `npm.cmd run test:admin-operations -- --headed`
 - **Manual checks:**
   1. Sign in as SuperAdmin and open Settings > Operations. Check the heading,
-     description, Refresh, the Queue, Status, and Look up by selectors, the
-     lookup field and Apply, and the "No operations match these filters" state.
+     Refresh, the Queue, Status, and Look up by selectors, the lookup field and
+     Apply, and the "No operations match these filters" state. Click the Page
+     information (i) button next to the breadcrumb; its description reads
+     "Review workflow, notification, and internal event failures across
+     workspaces."
   2. Open Queue and confirm Workflow and schedule admissions, Inbox
      notifications, and Internal events; pick each one and note the selector
      updates.

@@ -24,7 +24,7 @@ const rolesUrl = new URL('/setting?tab=roles', baseUrl).href;
 const email = process.env.FRANMANTRA_AGENCY_EMAIL || '';
 const password = process.env.FRANMANTRA_AGENCY_PASSWORD || '';
 
-const permissionModules = ['Contact', 'Business', 'Calendar', 'Conversation', 'Integration', 'Opportunity', 'Settings', 'User', 'Automation', 'Reports', 'Territory', 'Billing', 'LMS', 'Task'];
+const permissionModules = ['Contact', 'Business', 'Calendar', 'Conversation', 'Integration', 'Opportunity', 'Settings', 'User', 'Automation', 'Reports', 'Territory', 'Billing', 'LMS', 'Task', 'Agency customer billing'];
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off', actionTimeout: 15_000 });
 

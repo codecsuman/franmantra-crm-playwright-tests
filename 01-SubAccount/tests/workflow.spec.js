@@ -228,10 +228,12 @@ test.describe('FranMantra Workflow', () => { // Group all Workflow checks
     await page.getByRole('menuitem', { name: 'Edit Stages', exact: true }).click(); // Click Edit Stages
     await expect(page).toHaveURL(/\/workflow\/editor\/.+/); // URL is the workflow editor
     await expect(page.getByRole('tablist', { name: 'Workflow views', exact: true })).toBeVisible({ timeout: 20_000 }); // Editor tabs visible
+    await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible({ timeout: 20_000 }); // Editor finished loading
     await expect(page.getByRole('button', { name: 'Back to workflows', exact: true })).toBeVisible(); // Back button visible
+    await page.getByRole('button', { name: 'Auto Layout', exact: true }).click(); // Make an explicit builder change (not saved)
     await page.getByRole('button', { name: 'Back to workflows', exact: true }).click(); // Click Back
     const dialog = page.getByRole('alertdialog', { name: 'Leave without saving?', exact: true }); // Leave-confirm dialog
-    await expect(dialog).toBeVisible(); // Dialog is open
+    await expect(dialog).toBeVisible({ timeout: 20_000 }); // Dialog is open once the guard is active
     await dialog.getByRole('button', { name: 'Leave Without Saving', exact: true }).click(); // Leave without saving
     await expect(page).toHaveURL(workflowUrl); // Back on the workflow page
     await expect(page.getByRole('tab', { name: 'All Workflows', exact: true })).toHaveAttribute('aria-selected', 'true'); // All Workflows selected

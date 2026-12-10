@@ -81,7 +81,9 @@ test.describe('FranMantra Reports', () => { // Group all Reports checks
   });
 
   test('finds an existing report by title', async ({ page }) => { // Test: search by title
-    const title = (await reportRows(page).first().locator('td').nth(1).innerText()).trim(); // Read a title from the first row
+    const titleCell = reportRows(page).first().locator('td').nth(1); // Title is column 2 (column 1 is the row checkbox)
+    await expect.poll(async () => (await titleCell.innerText()).trim(), { timeout: 20_000 }).not.toBe(''); // Wait for the row data to load
+    const title = (await titleCell.innerText()).trim(); // Read the loaded title
     await searchBox(page).fill(title); // Search for it
     await expect(reportsTable(page).getByRole('cell', { name: title, exact: true }).first()).toBeVisible(); // Matching row appears
     await expect.poll(async () => { // Keep checking until...

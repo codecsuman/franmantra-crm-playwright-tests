@@ -84,7 +84,8 @@ test.describe('SuperAdmin Operations', () => {
   });
 
   test('shows the Operations page, controls and empty state', async ({ page }) => {
-    await expect(page.getByText('Inspect failed work across workspaces and manage its retries.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Page information', exact: true }).click();
+    await expect(page.getByText('Review workflow, notification, and internal event failures across workspaces.', { exact: true })).toBeVisible();
     await expect(settingsSidebar(page).getByText('Operations', { exact: true })).toBeVisible();
 
     await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled();

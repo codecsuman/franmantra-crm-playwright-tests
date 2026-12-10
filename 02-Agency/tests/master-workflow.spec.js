@@ -50,6 +50,16 @@ function dataRows(page) {
   return page.getByRole('row').filter({ has: page.getByRole('button', { name: 'Open menu', exact: true }) });
 }
 
+/**
+ * The toolbar "View" dropdown trigger.
+ * Card layouts add a second focusable button labelled "View" (a full-card overlay),
+ * so match the dropdown trigger by its aria-haspopup="menu" attribute instead.
+ */
+function viewMenuButton(page) {
+  return page.getByRole('button', { name: 'View', exact: true })
+    .and(page.locator('button[aria-haspopup="menu"]'));
+}
+
 async function openFirstRowMenu(page) {
   await page.getByRole('button', { name: 'Open menu', exact: true }).first().click();
   await expect(page.getByRole('menu')).toBeVisible();
@@ -77,7 +87,7 @@ test.describe('Master account Workflow (via Agency switch)', () => {
     await expect(page.getByPlaceholder('Search records...')).toBeEditable();
     await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'View', exact: true })).toBeVisible();
+    await expect(viewMenuButton(page)).toBeVisible();
     for (const name of ['Name', 'Status', 'Description', 'Created At', 'Updated At']) {
       await expect(page.getByRole('columnheader', { name, exact: true })).toBeVisible();
     }
@@ -105,13 +115,13 @@ test.describe('Master account Workflow (via Agency switch)', () => {
   });
 
   test('switches between list and card layouts', async ({ page }) => {
-    await page.getByRole('button', { name: 'View', exact: true }).click();
+    await viewMenuButton(page).click();
     await expect(page.getByRole('menuitemradio', { name: 'List', exact: true })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('menuitemradio', { name: 'Card', exact: true }).click();
-    await page.getByRole('button', { name: 'View', exact: true }).click();
+    await viewMenuButton(page).click();
     await expect(page.getByRole('menuitemradio', { name: 'Card', exact: true })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('menuitemradio', { name: 'List', exact: true }).click();
-    await page.getByRole('button', { name: 'View', exact: true }).click();
+    await viewMenuButton(page).click();
     await expect(page.getByRole('menuitemradio', { name: 'List', exact: true })).toHaveAttribute('aria-checked', 'true');
   });
 

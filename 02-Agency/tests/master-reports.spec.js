@@ -93,7 +93,9 @@ test.describe('Master account Reports (via Agency switch)', () => {
   });
 
   test('finds an existing report by title', async ({ page }) => {
-    const title = (await reportRows(page).first().locator('td').nth(1).innerText()).trim();
+    const titleCell = reportRows(page).first().locator('td').nth(1); // Title is column 2 (column 1 is the row checkbox)
+    await expect.poll(async () => (await titleCell.innerText()).trim(), { timeout: 20_000 }).not.toBe(''); // Wait for the row data to load
+    const title = (await titleCell.innerText()).trim();
     await searchBox(page).fill(title);
     await expect(reportsTable(page).getByRole('cell', { name: title, exact: true }).first()).toBeVisible();
     await expect.poll(async () => {
