@@ -72,7 +72,7 @@ test.describe('SubAccount Mail Parser Settings', () => { // Group all Mail Parse
     await openBuilder(page); // Open the builder
     await expect(page.getByPlaceholder('eg. Franmantra Leads', { exact: true })).toBeEditable(); // Name field editable
     await expect(page.getByPlaceholder('eg. franmantra-leads-124', { exact: true })).toBeEditable(); // Identifier field editable
-    await expect(page.getByRole('spinbutton', { name: 'eg. 1-100', exact: true })).toBeEditable(); // Priority field editable
+    await expect(page.getByRole('spinbutton', { name: 'Priority *', exact: true })).toBeEditable(); // Priority field editable
     await expect(page.getByRole('switch', { name: 'Published', exact: true })).toBeVisible(); // Published switch visible
     await expect(page.getByRole('switch', { name: 'Parser Notifications', exact: true })).toBeVisible(); // Notifications switch visible
     await expect(page.getByRole('heading', { name: 'Parsed Fields', exact: true })).toBeVisible(); // Parsed Fields heading visible

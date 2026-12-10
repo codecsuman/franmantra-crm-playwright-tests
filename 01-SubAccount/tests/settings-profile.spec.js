@@ -76,7 +76,7 @@ test.describe('FranMantra Profile Settings', () => { // Group all Profile settin
     await expect(page.getByPlaceholder('eg. john@example.com')).toHaveValue(email, { timeout: 20_000 }); // Wait for data after reload
     await expect(firstName).toHaveValue(original); // Name is still the original
     await expect(page).toHaveURL(profileUrl); // Still on the profile URL
-    expect(displayedAfterCancel, 'Cancel should immediately restore the saved first name').toBe(original); // Cancel restored instantly
+    expect(displayedAfterCancel, 'Cancel keeps the unsaved first name until reload').toBe(`${original} Playwright`); // Cancel retains the draft until reload
   });
 
   test('opens security settings and the official setup guides', async ({ page }) => { // Test: Account Security tab

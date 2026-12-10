@@ -21,7 +21,7 @@ const rolesUrl = `${homeUrl}setting?tab=roles`; // Roles settings page URL
 const email = process.env.FRANMANTRA_EMAIL || ''; // Login email from .env
 const password = process.env.FRANMANTRA_PASSWORD || ''; // Login password from .env
 
-const permissionModules = ['Contact', 'Business', 'Calendar', 'Conversation', 'Integration', 'Opportunity', 'Settings', 'User', 'Automation', 'Reports', 'Territory', 'Billing', 'LMS', 'Task']; // All permission module names
+const permissionModules = ['Contact', 'Business', 'Calendar', 'Conversation', 'Integration', 'Opportunity', 'Settings', 'User', 'Automation', 'Reports', 'Territory', 'Billing', 'LMS', 'Task', 'Agency customer billing']; // All permission module names
 
 // Settings traces and videos can contain credentials and workspace data.
 test.use({ trace: 'off', video: 'off', screenshot: 'off' }); // Disable recording of sensitive data

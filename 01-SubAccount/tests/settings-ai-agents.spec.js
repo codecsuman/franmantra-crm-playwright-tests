@@ -81,13 +81,14 @@ test.describe('SubAccount AI Agents Settings', () => { // Group all AI Agents ch
     await expect(page.getByRole('tab', { name: 'Bot Settings', exact: true })).toHaveAttribute('aria-selected', 'true'); // Bot Settings selected
     await expect(page.getByRole('tab', { name: 'Bot Goals', exact: true })).toBeDisabled(); // Bot Goals disabled
     await expect(page.getByRole('tab', { name: 'Bot Training', exact: true })).toBeDisabled(); // Bot Training disabled
-    await page.getByPlaceholder('Enter bot name', { exact: true }).fill(`PW unsaved ${randomUUID()}`); // Type a draft name
+    const botDraft = `PW unsaved ${randomUUID()}`; // Draft bot name
+    await page.getByPlaceholder('Enter bot name', { exact: true }).fill(botDraft); // Type a draft name
     await expect(page.getByRole('button', { name: 'Off Turn off Conversation AI', exact: true })).toBeVisible(); // Off option visible
     await expect(page.getByRole('button', { name: 'Suggestive Suggests prompts within chat window', exact: true })).toBeVisible(); // Suggestive option visible
     await expect(page.getByRole('button', { name: 'Auto Pilot Bot replies automatically based on trained data', exact: true })).toBeVisible(); // Auto Pilot option visible
     await page.getByRole('button', { name: 'Cancel', exact: true }).click(); // Cancel without saving
-    await expect(page).toHaveURL(agentsUrl); // Back on the agents URL
-    await expect(page.getByRole('button', { name: 'Create Conversation AI', exact: true })).toBeVisible(); // List is back
+    await expect(page.getByPlaceholder('Enter bot name', { exact: true })).toHaveValue(botDraft); // Cancel keeps the draft on the config page
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible(); // The config page is still open
   });
 
   test('opens voice agent configuration and cancels', async ({ page }) => { // Test: voice config

@@ -7,8 +7,8 @@
 // What this test does (repeat these steps by hand in UAT):
 //   1. Open Settings > Template and check the list columns and toolbar.
 //   2. Search for an unmatched template name and clear the search.
-//   3. Open Add and check that Email and Sms are available.
-//   4. Enter an SMS draft, cancel, and check the fields before and after refreshing.
+//   3. Open Add and check that Email is offered (no Sms).
+//   4. Open Add > Email and check the Text/Html editor submenu, then dismiss it.
 // ---------------------------------------------------------------------------
 import { test, expect } from '@playwright/test'; // Playwright runner + assertions (test, expect)
 import { randomUUID } from 'node:crypto'; // Used to build unique search/name values
@@ -58,44 +58,27 @@ test.describe('SubAccount Template Settings', () => { // Group all Template chec
     await expect(search).toHaveValue(''); // Search box is empty
   });
 
-  test('offers Email and Sms in the Add menu', async ({ page }) => { // Test: Add menu types
+  // The Template Add menu offers only Email (no Sms).
+  test('offers Email (only) in the Add menu', async ({ page }) => { // Test: Add menu types
     await page.getByRole('main').getByText('Add', { exact: true }).click(); // Open the Add menu
     const menu = page.getByRole('menu', { name: 'Add', exact: true }); // The Add menu
     await expect(menu.getByRole('menuitem', { name: 'Email', exact: true })).toBeVisible(); // Email item visible
-    await expect(menu.getByRole('menuitem', { name: 'Sms', exact: true })).toBeVisible(); // Sms item visible
+    await expect(menu.getByRole('menuitem', { name: 'Sms', exact: true })).toHaveCount(0); // Sms is no longer offered
     await page.keyboard.press('Escape'); // Close the menu
     await expect(menu).toBeHidden(); // Menu hidden
   });
 
-  test('discards an SMS template draft when canceled', async ({ page }) => { // Test: SMS draft discard (known issue)
-    const add = page.getByRole('main').getByText('Add', { exact: true }); // The Add control
-    const sms = page.getByRole('menuitem', { name: 'Sms', exact: true }); // Sms menu item
-    const dialog = page.getByRole('dialog', { name: 'Add Sms Template', exact: true }); // Add Sms Template dialog
-    const name = dialog.getByPlaceholder('e.g., Welcome Onboarding Series - Day 1', { exact: true }); // Name field
-    const content = dialog.getByPlaceholder('e.g., Hi', { exact: true }); // Content field
-    const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true }); // Cancel button
-
-    await add.click(); // Open the Add menu
-    await sms.click(); // Choose Sms
-    await name.fill(`PW SMS draft ${randomUUID()}`); // Type a draft name
-    await content.fill('Hello from a Playwright draft.'); // Type draft content
-    await cancel.click(); // Cancel without saving
-    await expect(dialog).toBeHidden(); // Dialog closes
-
-    await add.click(); // Reopen the Add menu
-    await sms.click(); // Choose Sms again
-    const reopenedDraft = { name: await name.inputValue(), content: await content.inputValue() }; // Capture the reopened draft
-    await cancel.click(); // Close the dialog
-
-    await page.reload(); // Refresh the page
-    await expect(page).toHaveURL(templateUrl); // Still on the template URL
-    await add.click({ timeout: 20_000 }); // Open the Add menu after reload
-    await sms.click(); // Choose Sms
-    await expect(name).toHaveValue(''); // Name is empty after refresh
-    await expect(content).toHaveValue(''); // Content is empty after refresh
-    await cancel.click(); // Close the dialog
-
-    test.fail(true, 'UAT retains the canceled SMS draft when reopened before refresh.'); // Known UAT bug: draft survives Cancel until refresh
-    expect(reopenedDraft, 'Cancel should clear the SMS draft immediately').toEqual({ name: '', content: '' }); // Documented expected behavior
+  test('opens the Email editors submenu from the Add menu', async ({ page }) => { // Test: Email editor submenu
+    const menu = page.getByRole('menu', { name: 'Add', exact: true }); // The Add menu
+    await page.getByRole('main').getByText('Add', { exact: true }).click(); // Open the Add menu
+    await page.getByRole('menuitem', { name: 'Email', exact: true }).click(); // Choose Email
+    const submenu = page.getByRole('menu', { name: 'Email', exact: true }); // The Email submenu
+    await expect(submenu).toBeVisible(); // Submenu visible
+    await expect(submenu.getByRole('menuitem', { name: 'Text editor', exact: true })).toBeVisible(); // Text editor visible
+    await expect(submenu.getByRole('menuitem', { name: 'Html editor', exact: true })).toBeVisible(); // Html editor visible
+    await page.keyboard.press('Escape'); // Close the submenu
+    await expect(submenu).toBeHidden(); // Submenu hidden
+    await page.keyboard.press('Escape'); // Close the Add menu
+    await expect(menu).toBeHidden(); // Menu hidden
   });
 });

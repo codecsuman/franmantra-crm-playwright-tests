@@ -422,7 +422,7 @@ check by hand. The automated test does exactly these steps.
   2. Edit Profile: name/contact/address editable, login email stays disabled,
      Save and Password buttons appear. Cancel returns to read-only.
   3. Change first name then Cancel — saved name is restored immediately and
-     still correct after refresh.
+     the saved name returns after reload.
   4. Account Security tab: Sign-in accounts, Two-factor authentication, and the
      two official guide links.
   5. Availability tab: Weekly Available Hours with 7 day checkboxes, Task
@@ -473,7 +473,7 @@ check by hand. The automated test does exactly these steps.
      Created At, Actions. Search, Create Parser, Export, Rows per page.
   2. Search junk → "No records found" with Next disabled; clear.
   3. Create Parser → builder at `/parser/builder` ("Create New Parser"): name,
-     identifier, priority, Published switch, Parser Notifications switch,
+     identifier, priority (`Priority *`), Published switch, Parser Notifications switch,
      Parsed Fields. Back to Mail Parser returns to the list.
   4. Create Parse with empty name/identifier → "Parser name is required" and
      "Identifier is required".
@@ -493,7 +493,7 @@ check by hand. The automated test does exactly these steps.
   2. Search junk in each tab → "No records found"; Next disabled; clear.
   3. Create Conversation AI → Conversation Agent Configuration (Bot Settings
      active; Bot Goals / Bot Training disabled until a name is entered).
-     Enter a name, Cancel returns to the list without saving.
+     Enter a name, Cancel keeps the draft on the configuration page (nothing saved).
   4. Voice AI Agent → Create a Voice Agent: tabs Behavior, Voice, Knowledge,
      Routing & Handoff, Business Hours, Post-call, Analytics; Agent Identity;
      LLM Model. Enter a name, Cancel.
@@ -517,6 +517,43 @@ check by hand. The automated test does exactly these steps.
      disabled; Back returns to the provider chooser.
   5. Close an unsaved connection and reopen — name is empty.
   6. Refresh — App Connections stays.
+
+### Settings — Custom Fields — `settings-custom-fields.spec.js`
+
+- **Page:** `/setting?tab=customFields`
+- **Command:** `npm.cmd run test:settings-custom-fields -- --headed`
+- **Manual checks:**
+  1. Open Settings > Custom Fields. All Fields is selected. Columns: Field
+     Name, Type, Group Name, Access Key, Created At. Toolbar: Search records,
+     Add, Export, View.
+  2. Switch to All Folders: columns Folder Name, Type, Fields Count, and Add
+     Folder is enabled. Switch back to All Fields.
+  3. Search junk text → "No records found"; clear and confirm the search box
+     is empty again.
+  4. Add → Add Custom Field wizard. Step 1 "Component Options" with Back
+     disabled. Next → "Field Selected" with the field name box, Type defaulting
+     to Contact, and Group defaulting to Default. Back returns to Component
+     Options.
+  5. Fill a draft field name, Close without saving, reopen — the wizard starts
+     at Component Options and Next shows an empty field name.
+
+### Settings — Custom Values — `settings-custom-values.spec.js`
+
+- **Page:** `/setting?tab=customValues`
+- **Command:** `npm.cmd run test:settings-custom-values -- --headed`
+- **Manual checks:**
+  1. Open Settings > Custom Values. All Values is selected. Columns: Name,
+     Value, Folder Name, Access Key, Created At. Toolbar: Search records, Add,
+     Export, View.
+  2. Switch to All Folders: Folder Name column and Add Folder enabled. Switch
+     back to All Values.
+  3. Search junk text → "No records found"; clear and confirm the search box
+     is empty again.
+  4. Add → Add Custom Value dialog. Value Type defaults to Text Input and
+     Organization Folder defaults to Default; Name and Content boxes are
+     editable. Open Value Type: Text Input is selected, Multi Select is
+     available, and choosing Single Select updates the dropdown.
+  5. Fill a draft name and content, Cancel, reopen — both fields are empty.
 
 ### Settings — Billing — `settings-billing.spec.js`
 
@@ -556,10 +593,8 @@ check by hand. The automated test does exactly these steps.
      Updated At, and Actions, plus Search, Add, Export, and View.
   2. Search for an unmatched template and confirm “No records found.”
      Clear the search.
-  3. Open Add, check for Email and Sms, and dismiss the menu.
-  4. Open Add > Sms, enter a draft name and content, and cancel. Reopen
-     the form and check both fields. UAT currently retains the canceled draft
-     on reopen. Refresh and reopen the form to confirm both fields are empty.
+  3. Open Add, check that Email is offered (no Sms), and dismiss the menu.
+  4. Open Add > Email and check the Text/Html editor submenu, then dismiss it.
 
 ### Settings — Sources — `settings-sources.spec.js`
 
@@ -789,6 +824,141 @@ check by hand. The automated test does exactly these steps.
      instead and confirm the plan is still listed.
   8. Refresh keeps Plans open and the session signed in.
 
+### SuperAdmin — Permission — `03-SuperAdmin/tests/settings-permission.spec.js`
+
+- **Page:** `/setting?tab=permissions`
+- **Command:** `npm.cmd run test:admin-permission -- --headed`
+- **Manual checks:**
+  1. Sign in as SuperAdmin and open Settings > Permission. Default Roles
+     shows the Name, Access Type, Permissions, Updated, and Actions columns,
+     the Search, Add, and View controls, the total, and pagination.
+  2. Switch to the Permissions tab and check the Key, Label, Module, View,
+     Dependencies, Updated, and Actions columns and the Import additional
+     permissions control. Switch back to Default Roles.
+  3. Open View and check List/Card and the column toggles. Switch to Card and
+     back to List.
+  4. Add opens Add Default Role. Check the role name, Access Type (Agency),
+     and the permission modules. Enter a draft name and check a permission,
+     close, and reopen to confirm the draft resets. Do not click Create
+     Default Role.
+  5. Edit default role shows the current name, access type, Apply to existing
+     users, and checked permissions. Change the name, close, and reopen to
+     confirm the original values return. Do not click Update Default Role.
+  6. On the Permissions tab, Edit permission shows the current label, module,
+     dependencies, and Apply to existing roles/users. Change the label, close,
+     and reopen to confirm it resets. Do not click Update Permission.
+  7. Import additional permissions opens the review table (Action, Key, Label,
+     Module, Changes, Actions). Close it without adding anything.
+  8. Search permissions by a known value and an unmatched value to see
+     "No records found", then clear the search.
+  9. Refresh and confirm the selected tab, the table, and the session stay.
+
+### SuperAdmin — Update — `03-SuperAdmin/tests/settings-update.spec.js`
+
+- **Page:** `/setting?tab=updateApplication`
+- **Command:** `npm.cmd run test:admin-update -- --headed`
+- **Manual checks:**
+  1. Sign in as SuperAdmin and open Settings > Update (Changelog). Check the
+     Changelog heading, description, Create Version, the All/Major/Minor/
+     Patch/Bug Fixes filters, the search box, and Drafts & Upcoming.
+  2. Confirm the published release entries and expand/collapse one.
+  3. Filter by each release type. Major and Patch keep their matching entry;
+     Minor and Bug Fixes show "No Changelog Entries".
+  4. Search a known release title and an unmatched value to see "No Changelog
+     Entries", then clear the search.
+  5. Create Version shows the Latest note, Version, release type (Major/
+     Minor/Patch), Title, Draft/Upcoming, release date, Summary, Sections, Add
+     Section, and the Breaking change and Send Email to All Users options.
+  6. Add Section adds a New Features item field. Enter draft values, then Close
+     (or Cancel) and reopen to confirm the draft resets. Do not click Create.
+  7. Refresh keeps the Update page open and the session signed in.
+
+### SuperAdmin — Templates — `03-SuperAdmin/tests/settings-template.spec.js`
+
+- **Page:** `/setting?tab=templates`
+- **Command:** `npm.cmd run test:admin-template -- --headed`
+- **Manual checks:**
+  1. Sign in as SuperAdmin and open Settings > Templates (Workflow Templates).
+     Check the Template, Description, Global, Shared, Created, and Actions
+     columns, the Search, Add Template, Export, and View controls, the total,
+     and pagination.
+  2. Switch between Workflow, Pipeline, and Reports Templates. Reports has no
+     rows and shows "No records found".
+  3. Open View and check the List/Card layout and column toggles. Switch to
+     Card and back to List.
+  4. Open a row's actions menu and confirm View and Share. Share is disabled.
+     Click the template name (or View) to open the read-only Template Details
+     (Template Information and Workflow Details).
+  5. Add Template on the Workflow tab opens Create Workflow Template: Name,
+     Description, Tags with Add, Keywords with Add, Global Template, and Select
+     a Workflow. Create stays disabled until a name and a workflow are picked.
+     Enter a draft name, pick a workflow, close, and reopen to confirm the draft
+     resets. Do not click Create.
+  6. Add Template on the Pipeline and Reports tabs shows Create Pipeline
+     Template (Select a Pipeline) and Create Report Template (Select a Report).
+  7. Export opens Select Fields to Export with Current Page (selected) and All
+     Records; the export buttons stay disabled until fields are chosen. Close
+     without exporting.
+  8. Refresh keeps the selected tab and the session signed in.
+
+### SuperAdmin — Logs — `03-SuperAdmin/tests/settings-logs.spec.js`
+
+- **Page:** `/setting?tab=logs`
+- **Command:** `npm.cmd run test:admin-logs -- --headed`
+- **Manual checks:**
+  1. Sign in as SuperAdmin and open Settings > Logs (Admin Dashboard). Check
+     the heading, description, Auto Refetch, Refetch, Filter, Choose an Agency,
+     View, and Search controls, the User, Action, Logged At, Type, IP Address,
+     and Message columns, the total, and pagination.
+  2. Toggle Auto Refetch on and back off, then use Refetch to reload the table.
+  3. Open Choose an Agency and confirm the agency list, then close it.
+  4. Open Filter the log and check the LOG/WARN/ERROR/FATAL level checkboxes,
+     then close it.
+  5. Open View and switch between List and Card layouts, then back to List.
+  6. Use next page and previous page and confirm the page indicator and the
+     first/previous controls disable on page one.
+  7. Refresh keeps the Logs page open, Auto Refetch off, and the session signed
+     in.
+
+### SuperAdmin — Operations — `03-SuperAdmin/tests/settings-operations.spec.js`
+
+- **Page:** `/setting?tab=operations`
+- **Command:** `npm.cmd run test:admin-operations -- --headed`
+- **Manual checks:**
+  1. Sign in as SuperAdmin and open Settings > Operations. Check the heading,
+     description, Refresh, the Queue, Status, and Look up by selectors, the
+     lookup field and Apply, and the "No operations match these filters" state.
+  2. Open Queue and confirm Workflow and schedule admissions, Inbox
+     notifications, and Internal events; pick each one and note the selector
+     updates.
+  3. Open Status and confirm Open failures, Needs attention, Retrying or
+     processing, Dismissed, and Recovered after review; pick each one.
+  4. Switch Look up by between Workspace ID (24-character field) and Record ID
+     (24- or 64-character field) and confirm the label and field update.
+  5. Apply with an invalid and then a valid Workspace ID to see "Enter a
+     24-character workspace ID" appear and clear. Nothing is created.
+  6. Switch to Record ID and apply a short and then a valid 24- or 64-character
+     hex ID to see "Enter a 24- or 64-character record ID" appear and clear.
+  7. Use Refresh and confirm the page, URL, filter, and empty state stay.
+  8. Refresh the browser and confirm the page, session, and default filters
+     (admissions, open failures, Workspace ID, empty field) return.
+
+### SuperAdmin — Market Place — `03-SuperAdmin/tests/settings-market-place.spec.js`
+
+- **Page:** `/setting?tab=marketplace`
+- **Command:** `npm.cmd run test:admin-market-place -- --headed`
+- **Manual checks:**
+  1. Sign in as SuperAdmin and open Settings > Market Place. Confirm the
+     "Coming Soon" header and hero, the "Our website is under construction.
+     We'll be here soon with a new experience." message, and the Notify Me
+     button.
+  2. Confirm the Settings sidebar still lists Stripe Webhooks, Plans,
+     Permission, Update, Templates, Logs, Operations, and Market Place.
+  3. Move to Operations from the sidebar and back to Market Place.
+  4. Click Notify Me and confirm it is a placeholder: the URL and page stay the
+     same and no dialog opens.
+  5. Refresh and confirm the Market Place tab and the session stay.
+
 ### Agency — Login — `02-Agency/tests/login.spec.js`
 
 - **Page:** `/login`
@@ -801,6 +971,438 @@ check by hand. The automated test does exactly these steps.
   3. Sign in with the Agency test account. Check Agency dashboard and the
      Sub Accounts navigation before and after a refresh.
   4. Follow the shared recovery, provider, and OTP checks below.
+
+### Agency — Reporting — `02-Agency/tests/reporting.spec.js`
+
+- **Page:** `/` (Agency dashboard > Reporting)
+- **Command:** `npm.cmd run test:agency-reporting -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Reporting. Check the Agency
+     dashboard heading, description, Network Overview and Stripe Financials
+     tabs, the Franchise selector, the date range button, Refresh network
+     dashboard, the KPI cards, and the Needs attention, Franchise comparison,
+     Demand over time, Acquisition sources, and Open pipeline stages sections.
+  2. Confirm the Franchise comparison columns and that Previous/Next page are
+     disabled on a single page.
+  3. Switch to Stripe Financials and back to Network Overview.
+  4. Open the date range picker, choose Last 7 days, Cancel, and confirm the
+     displayed range did not change.
+  5. Filter the report by one franchise and confirm the reporting count and
+     table shrink to that franchise, then reset to All franchises.
+  6. Expand View daily counts, View all source counts, and View all pipeline
+     stages to check each detail table, then collapse them.
+  7. Use Refresh network dashboard and confirm the report stays.
+  8. Refresh the browser and confirm the dashboard, Network Overview tab, and
+     session stay.
+
+### Agency — Settings: Business — `02-Agency/tests/settings-business.spec.js`
+
+- **Page:** `/setting?tab=business`
+- **Command:** `npm.cmd run test:agency-settings-business -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > Business. Check the
+     Business Details profile form, Plan, Web Key, Link Shortener/Link
+     Manager switches, and the connected brand domain (do not click Remove).
+  2. Switch through Business Appearance, Navigation Settings, Business
+     Features, and Phone Numbers; confirm the URL `sub-tab` and panel
+     change, then return to Business Details.
+  3. On Business Appearance check the logo/favicon upload and remove
+     buttons, page title, and brand color radios (Save changes stays
+     disabled). On Navigation Settings check the Sub Accounts and
+     Reporting drag/move controls. On Business Features check the
+     Franmantra AI switch and Configure/Setting buttons.
+  4. On Phone Numbers check the search, Add/Export/View buttons, table
+     columns, and the empty state.
+  5. Open Connect Brand Domain, check the Custom Domain dialog, then
+     Close it without continuing.
+  6. Refresh and confirm the Business Details tab, business name, and
+     session stay.
+
+### Agency — Settings: Roles — `02-Agency/tests/settings-roles.spec.js`
+
+- **Page:** `/setting?tab=roles`
+- **Command:** `npm.cmd run test:agency-settings-roles -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > Roles. Check the
+     Name, Type, Created on, Updated on, and Actions columns, the
+     Search/Add/Export/View toolbar, Total, and pagination.
+  2. Confirm every default role row (Agency User, Agency Admin, Account
+     User, Account Admin) has a disabled row menu — these roles are locked.
+  3. Search for an existing role name, then search junk text and confirm
+     "No records found"; clear the search and confirm the list returns.
+  4. Open View and check List/Card and the column checkboxes, then close.
+  5. Open Add (Create Role), check Access Type (Agency / Sub Account),
+     type a fake name and tick a permission, Close, reopen, and confirm
+     the draft cleared. Do not click Create Role.
+  6. Open Export, check the field list and Current Page selection
+     (Export CSV/Excel stay disabled), then Close without exporting.
+  7. Refresh and confirm Roles and the session stay.
+
+### Agency — Settings: Billing — `02-Agency/tests/settings-billing.spec.js`
+
+- **Page:** `/setting?tab=billing`
+- **Command:** `npm.cmd run test:agency-settings-billing -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > Billing. On
+     Overview check Agency subscription (Active), Refresh billing
+     status, Available Credits, the auto-recharge switch, Add Funds,
+     and Payment Sources with the primary card. Only confirm Cancel
+     subscription and Add Funds are visible — do not click them.
+  2. Click + New Card, confirm the Add Payment Method dialog (Add Card
+     disabled), then Cancel. Do not enter card details.
+  3. Open Transactions and check the Product, Type, Category, Amount,
+     Units, Description, Created At, and Actions columns plus the
+     search, type/category filters, Export, and View controls.
+  4. Search junk text and clear it. Note: in current UAT this search
+     has no filtering effect on Agency transactions (the list stays
+     unchanged), so the automated check only verifies accept + clear.
+  5. Choose Credit in Type and Rebilling in Category, then reset both
+     to All Types / All Categories.
+  6. Open View and check List/Card and the column checkboxes, close
+     the menu, refresh, and confirm Overview and the session stay.
+
+### Agency — Settings: Customer Billing — `02-Agency/tests/settings-customer-billing.spec.js`
+
+- **Page:** `/setting?tab=customer-billing`
+- **Command:** `npm.cmd run test:agency-settings-customer-billing -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > Customer
+     Billing. On Plans check Customer plans, the guide link, Create
+     customer plan, and the published plan cards with Edit plan.
+  2. Open Create customer plan, check Plan details/Trial/Workspace
+     limits steps, type a fake name and price, Close, reopen, and
+     confirm the draft cleared. Do not save or publish.
+  3. Open Edit plan on a plan, change the name, Close, and confirm
+     the card still shows the original name.
+  4. Open Coupons; check Coupon catalogue and Create coupon. Open
+     Create coupon, type a fake code, Cancel, reopen, and confirm it
+     cleared. Do not save. Open a coupon Actions menu and close it —
+     do not click Deactivate coupon.
+  5. Open Sub Accounts; check the table columns, Billing status
+     filter options, and View menu. Search junk text and confirm
+     "No customer subscriptions found", then clear it.
+  6. Click Add billing on an unbilled subaccount, confirm the dialog,
+     then Cancel — do not click Assign billing. Open a billed row's
+     Actions menu and close it without choosing anything.
+  7. Refresh and confirm the Plans tab and session stay.
+
+### Agency — Settings: Franmantra AI — `02-Agency/tests/settings-franmantra-ai.spec.js`
+
+- **Page:** `/setting?tab=franmantraAI`
+- **Command:** `npm.cmd run test:agency-settings-franmantra-ai -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > Franmantra AI.
+     Check the Franmantra Ai heading, Business Name/Status/Features/
+     Payment Plan/Actions columns, a status switch per business, and
+     pagination. Do not toggle any switch.
+  2. Type junk text in the search and clear it. Note: in current UAT
+     this search has no filtering effect (the list stays unchanged),
+     so the automated check only verifies accept + clear.
+  3. Open View and check List/Card and the column checkboxes, close.
+  4. Open a row's menu and check View and Features Setting. Open View
+     (Franmantra AI Details, Edit disabled) and close it. Open
+     Features Setting, check the five feature switches, and Close —
+     do not click Submit.
+  5. Open Export, check the field list (Export CSV/Excel disabled),
+     then Close without exporting.
+  6. Refresh and confirm the table and session stay.
+
+### Agency — Settings: LMS — `02-Agency/tests/settings-lms.spec.js`
+
+- **Page:** `/setting?tab=lms`
+- **Command:** `npm.cmd run test:agency-settings-lms -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > LMS. Check the
+     LMS heading, the Open LMS link (`/lms`), Total, and the
+     Sub-account/Email/Status/LMS table with pagination.
+  2. Confirm each row has a "Toggle LMS access for <business>"
+     switch (some on, some off). Do not toggle any switch.
+  3. Type junk text in the search and clear it. Note: in current UAT
+     this search has no filtering effect (the list stays unchanged),
+     so the automated check only verifies accept + clear.
+  4. Open View and check List/Card and the column checkboxes, close.
+  5. Refresh and confirm the table and session stay.
+
+### Agency — Settings: Staff — `02-Agency/tests/settings-staff.spec.js`
+
+- **Page:** `/setting?tab=users`
+- **Command:** `npm.cmd run test:agency-settings-staff -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > Staff. Check
+     the All Staff columns (Staff Name, Email, Contact, Company,
+     Timezone, Status), search, Add, Export, View, and the per-row
+     status switch (observed only — do not toggle it).
+  2. Search the staff name, then junk text ("No records found"),
+     then clear and confirm the list returns — search works here.
+  3. Open View and check List/Card and column checkboxes (Address,
+     Image, Last Login hidden), then close.
+  4. Open the row menu and confirm View/Edit/Assigned Contacts/
+     Assigned Tasks/Delete are listed; close without choosing —
+     never click Delete. Open View (Staff Details), expand
+     Permission Overview, then Close.
+  5. From Staff Details click Edit User, confirm the edit page
+     (Email and Edit disabled for Agency), then Close back without
+     saving.
+  6. Click Add, check Role (None/Agency User/Agency Admin/Account
+     User/Account Admin) and Add Sub Accounts, type a fake
+     recipient, Cancel, reopen, and confirm the draft cleared.
+     Do not click Send Invite.
+  7. Open Invitations: confirm its columns and empty state, then
+     refresh on All Staff and confirm the session stays.
+
+### Agency — Settings: Profile — `02-Agency/tests/settings-profile.spec.js`
+
+- **Page:** `/setting?tab=profile`
+- **Command:** `npm.cmd run test:agency-settings-profile -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > Profile.
+     Confirm the form opens read-only (name, email, contact, address,
+     and the country/state/city/timezone dropdowns disabled) and the
+     email-signature checkbox is disabled.
+  2. Click Edit Profile: fields become editable but the login email
+     stays locked; Save/Password/Cancel appear. Do not click Save or
+     Password. Click Cancel and confirm read-only returns.
+  3. Edit Profile, change the first name, Cancel. Note: Agency
+     keeps showing the draft until reload (unlike SubAccount), so
+     refresh and confirm the saved name is unchanged then.
+  4. Open Account Security: check Sign-in accounts and Two-factor
+     authentication, the two docs guide links, and the Connect
+     Google/Microsoft and Set up authenticator/Use email codes
+     buttons (visible only — do not click them). Return to Profile.
+  5. Refresh and confirm the profile and session stay.
+  - Note: Agency Profile has only Profile and Account Security
+    tabs (no Availability/Connections tabs like SubAccount).
+
+### Agency — Settings: All Connections — `02-Agency/tests/settings-connections.spec.js`
+
+- **Page:** `/setting?tab=services`
+- **Command:** `npm.cmd run test:agency-settings-connections -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > All
+     Connections. Check App Connections, the Business scope (Agency
+     has no Personal scope), the Connected/Need reauthorization
+     counts, and the connected Stripe card.
+  2. Click New Connection and confirm the providers: Twilio, Stripe
+     (already connected), Mailgun, Custom Smtp, Gmail (Smtp). Close.
+  3. Open Twilio: check Connection Name, Account SID, and Auth
+     Token fields; Save Connection stays disabled until a name is
+     typed. Clear it and Close without saving.
+  4. Open Custom Smtp: check the SMTP fields and port, then Back
+     to the chooser and Close. Do not click Save Connection.
+  5. Reopen Twilio, type a draft name, Close, reopen, and confirm
+     the draft cleared.
+  6. Refresh and confirm App Connections and the session stay.
+
+### Agency — Settings: Logs — `02-Agency/tests/settings-logs.spec.js`
+
+- **Page:** `/setting?tab=logs`
+- **Command:** `npm.cmd run test:agency-settings-logs -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > Logs. Check
+     the Agency Dashboard heading, description, Auto Refetch,
+     Refetch, search, and View controls, the User/Action/Logged
+     At/Type/IP Address/Message columns, the total, and pagination.
+     (Agency Logs has no Filter dialog or agency selector — those
+     are SuperAdmin-only.)
+  2. Toggle Auto Refetch on and off again, then click Refetch and
+     confirm the table reloads.
+  3. Type junk text in the search and clear it. Note: in current
+     UAT this search has no filtering effect (the list stays
+     unchanged), so the automated check only verifies accept +
+     clear.
+  4. Open View and check List/Card and the column checkboxes, close.
+  5. Page to the next page and back to the first page.
+  6. Refresh and confirm the page and session stay.
+
+### Agency — Settings: Marketplace — `02-Agency/tests/settings-marketplace.spec.js`
+
+- **Page:** `/setting?tab=marketplace`
+- **Command:** `npm.cmd run test:agency-settings-marketplace -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > Marketplace.
+     Check the two "Coming Soon" headings, the under-construction
+     message, and the Notify Me button.
+  2. Confirm the Settings sidebar still lists Business, Roles,
+     Billing, Customer Billing, Franmantra AI, LMS, Staff, Profile,
+     All Connections, Logs, Marketplace, and Update.
+  3. Move to Logs from the sidebar and back to Marketplace.
+  4. Click Notify Me and confirm it is a placeholder: the URL and
+     page stay the same and no dialog opens.
+  5. Refresh and confirm the Marketplace tab and session stay.
+
+### Agency — Settings: Update — `02-Agency/tests/settings-update.spec.js`
+
+- **Page:** `/setting?tab=updateApplication`
+- **Command:** `npm.cmd run test:agency-settings-update -- --headed`
+- **Manual checks:**
+  1. Sign in as the Agency account and open Settings > Update.
+     Check the Changelog heading, description, All/Major/Minor/
+     Patch/Bug Fixes filters, the search box, and the release
+     entries (the latest starts expanded).
+  2. Click Major and confirm only major releases show; click All
+     to bring the other categories back.
+  3. Search junk text and confirm "No Changelog Entries", then
+     clear the search and confirm the releases return.
+  4. Collapse the latest release and reopen it, checking its
+     details hide and show.
+  5. Refresh and confirm the Changelog and session stay.
+
+### Agency — Switch to Master account — `02-Agency/tests/account-switch-master.spec.js`
+
+- **Entry:** Agency dashboard > Account menu > Organization.
+  The same Agency email/password is used; no extra credentials.
+- **Command:** `npm.cmd run test:agency-switch-master -- --headed`
+- **Manual checks:**
+  1. Open the account menu and click the Organization (current
+     agency) button. Check My Organizations: the agency is
+     selected, a master-account and several sub-account options
+     are listed. Search "PAS" to filter, clear to restore, Escape.
+  2. Pick the master-account option. In "Switch to sub account",
+     Continue as agency is preselected; Cancel and confirm you
+     are still on the Agency dashboard.
+  3. Repeat and Continue. Confirm the workspace heading becomes
+     "<master> dashboard" and the sidebar Switch organization
+     button names the master organization. Refresh: still there.
+  4. Open Switch organization and click Return to agency;
+     confirm the Agency dashboard.
+
+### Agency — Switch to Sub Account — `02-Agency/tests/account-switch-subaccount.spec.js`
+
+- **Entry:** Sub Accounts (`/business`) row menu "Login as", or
+  the account-menu Organization switcher.
+- **Command:** `npm.cmd run test:agency-switch-subaccount -- --headed`
+- **Manual checks:**
+  1. Open Sub Accounts, open a row menu, click Login as. Check
+     the dialog defaults to Continue as agency; Cancel changes
+     nothing.
+  2. Login as > Continue as agency: confirm "<sub-account>
+     dashboard" heading and the Switch organization button.
+     Return to agency via Switch organization.
+  3. Repeat the switch from the Organization switcher instead.
+  4. Inside the sub-account, open Switch organization: check
+     Current Organization, search organizations, and Return to
+     agency; return.
+  5. Login as > Sign in as a user: Continue stays disabled until
+     a user is chosen from the User dropdown; pick one, Continue,
+     confirm the dashboard, then Return to agency.
+
+### Master account — Contacts (via Agency switch) — `02-Agency/tests/master-contacts.spec.js`
+
+- **Pages:** `/contacts` and `/contacts/import` (master workspace)
+- **Command:** `npm.cmd run test:agency-master-contacts -- --headed`
+- **Setup:** Sign in as Agency, then switch to the master-account
+  organization (Account menu > Organization > master-account >
+  Continue as agency) using the same credentials.
+- **Manual checks:**
+  1. Open Contacts in the master workspace. Check All Contacts,
+     the saved-view tabs, columns (including the custom Birthday/
+     DateTime/Date Time Field/Some fields and the duplicate
+     Email column — there is no Lead Score column here), toolbar,
+     Total, and Rows per page.
+  2. Search junk text ("No records found"), then clear it.
+  3. Open Filters: add a filter, confirm Apply stays disabled,
+     remove it, and close with Escape.
+  4. Open Sort, search fields (First Name hides, Last Name
+     stays), clear, and close without applying.
+  5. Check View Bulk Action and Trash columns, then return to
+     All Contacts.
+  6. Add Contact: fill a fake draft, Close, reopen, and confirm
+     it cleared. Never click Create Contact.
+  7. Open Import Contacts: check history columns; open Upload,
+     confirm Step 1 requires a type (Next shows the error),
+     Close. Preview a sample CSV in the wizard, Close without
+     importing, refresh, and confirm the draft is gone.
+
+### Master account modules (via Agency switch)
+
+Each file below signs in as Agency, switches to the master-account
+organization (Account menu > Organization > master-account >
+Continue as agency, same credentials), then follows the manual
+checks of the matching SubAccount module spec in
+`01-SubAccount/tests/`. Nothing is created, saved, published, or
+deleted — drafts are cancelled and dialogs closed. Commands:
+
+- **Accounts** — `02-Agency/tests/master-accounts.spec.js` —
+  `npm.cmd run test:agency-master-accounts -- --headed` — columns/
+  toolbar, search by business name + junk empty state, Create
+  Account validation/draft discard, View details, Edit (name
+  locked, email discard), pagination, refresh.
+- **Workflow** — `02-Agency/tests/master-workflow.spec.js` —
+  `npm.cmd run test:agency-master-workflow -- --headed` — tabs/
+  columns, search, List/Card, Add menu + templates, Create/Edit
+  draft discard, View details, Duplicate copy-name, DELETE
+  typing (then Cancel), Settings pause controls, Trash, editor
+  leave (Master may return directly without the leave prompt),
+  refresh.
+- **Pipeline** — `02-Agency/tests/master-pipeline.spec.js` —
+  `npm.cmd run test:agency-master-pipeline -- --headed` —
+  Opportunity toolbar/selector/Filters/Sort, Pipeline list
+  columns + search, List/Card, Add menu + templates, Create
+  (stage-name validation)/Edit draft discard, View details,
+  Trash, refresh.
+- **Tasks** — `02-Agency/tests/master-tasks.spec.js` —
+  `npm.cmd run test:agency-master-tasks -- --headed` — tabs/
+  columns; the master list is currently empty ("No records
+  found"), so search accept/clear is checked and row-based
+  tests (View/Edit/Delete) skip until a task exists. Create Task
+  draft discard (contacts picker + date picker), List/Card,
+  Trash, refresh.
+- **Calendar** — `02-Agency/tests/master-calendar.spec.js` —
+  `npm.cmd run test:agency-master-calendar -- --headed` — month
+  grid/toolbar, Day/Week/Month switching, Today/This Week/This
+  Month buttons, sidebar Users/Calendars/Activity, team search
+  ("ayan" in master), Add Event dialog + draft discard +
+  location radios + status selector, refresh.
+- **Reports** — `02-Agency/tests/master-reports.spec.js` —
+  `npm.cmd run test:agency-master-reports -- --headed` — tabs/
+  columns/toolbar, search by title + junk, Add menu, New Report
+  draft discard, row menu, Export dialog (close only),
+  pagination, refresh.
+- **Social** — `02-Agency/tests/master-social.spec.js` —
+  `npm.cmd run test:agency-master-social -- --headed` — Master
+  Social has only Social Hub (All Platforms) / Facebook /
+  Mapping / Dashboard tabs (no Linkedin/Instagram/Shared Posts).
+  Post columns/toolbar, List/Card, Filter dialog, row menu,
+  Create Post draft discard + platform selector, Facebook
+  columns, Mapping selectors, Dashboard overview, refresh.
+
+### Master account Settings (via Agency switch)
+
+Files `02-Agency/tests/master-settings-<module>.spec.js` mirror the
+SubAccount specs in `01-SubAccount/tests/settings-<module>.spec.js`.
+Setup for every test: sign in as Agency, switch to the
+master-account organization (Account menu > Organization >
+master-account > Continue as agency, same credentials), then open
+Settings > <module>. Commands are
+`npm.cmd run test:agency-master-settings-<module> -- --headed` for:
+business, roles, staff, profile, calendar, domain, ai-agents,
+mail-parser, connections, custom-fields, custom-values, billing,
+pipeline, template, sources, tags, schedule, lead-scoring,
+landing-page-builder, update. Repeat each SubAccount spec's manual
+steps inside the master workspace; drafts are discarded and
+nothing is saved/created/published/deleted.
+
+Master-specific differences already encoded in the specs:
+- Profile: only Profile + Account Security tabs (no
+  Availability/Connections); Cancel keeps the draft visible until
+  reload, then the saved name returns.
+- Roles: both roles are locked (row menus disabled, like Agency);
+  View/Update tests skip while locked; Create Role has 15
+  permission checkboxes.
+- Domain and Billing Transactions searches have no filtering
+  effect in current UAT (accept + clear only).
+- AI Agents conversation Cancel stays on the configuration page
+  and keeps the draft (nothing saved).
+- Mail Parser priority field is named "Priority *".
+- Template Add menu offers Email only (no Sms); Email opens an
+  editors submenu (Text/Html editor).
+- Lead Scoring is off in Master: Expand rule and Add Rule are
+  disabled (expand test skips), spinbuttons are visible-but-locked.
+- Business: link switches are unchecked; Accounts is not first
+  in navigation order. Staff: company names differ per row, row
+  menu items carry no aria-disabled, Edit User page has no
+  Role/Scope/Permission Management sections.
+- Calendar team search uses Master users (e.g. "ayan").
 
 ### Shared recovery, provider authorization, and OTP
 
